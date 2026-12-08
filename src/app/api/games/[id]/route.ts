@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { getUserFromReq } from '@/lib/auth'
-import { saveUpload, resolveUpload, keepChunks } from '@/lib/uploads'
+import { saveUpload, resolveUpload, resolveGameUpload, resolveUgcUpload } from '@/lib/uploads'
 import { ensureGameSeq } from '@/lib/seq'
+
+export const maxDuration = 60
+export const dynamic = 'force-dynamic'
 
 // "1" -> Game ID #1 (the first game ever published); cuid links keep working too
 async function resolveGameParam(raw: string): Promise<string | null> {
@@ -158,13 +161,15 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   // is 60MB+) KEEP their chunk rows as the storage: re-writing a blob that
   // big into a single Turso row blows the statement size limit.
   const gameUploadId = typeof form.get('gameUploadId') === 'string' ? String(form.get('gameUploadId')).trim() : ''
-  if (gameUploadId && /^[a-zA-Z0-9]{8,64}$/.test(gameUploadId)) {
+  if (gameUploadId && /^[a-zA-Z0-9_-]{8,64}$/.test(gameUploadId)) {
     try {
-      const kept = await keepChunks(gameUploadId)
-      if (!kept) return NextResponse.json({ error: 'Chunked upload not found — upload the game again.' }, { status: 400 })
-      data.fileId = gameUploadId
+      const expectedRaw = Number(form.get('gameTotalChunks') || 0)
+      const expected = Number.isInteger(expectedRaw) && expectedRaw > 0 ? expectedRaw : undefined
+      const resolvedGame = await resolveGameUpload(null, gameUploadId, form.get('gameFileName'), user.id, expected)
+      if (!resolvedGame) return NextResponse.json({ error: 'Chunked upload not found — upload the game again.' }, { status: 400 })
+      data.fileId = resolvedGame.id
       const gn = form.get('gameFileName')
-      data.fileName = typeof gn === 'string' && gn.trim() ? gn.trim().slice(-80) : 'game.rbxpkg'
+      data.fileName = typeof gn === 'string' && gn.trim() ? gn.trim().slice(-80) : resolvedGame.filename
     } catch (e) {
       return NextResponse.json({ error: 'Game build attach failed: ' + (e instanceof Error ? e.message : String(e)) }, { status: 500 })
     }
@@ -178,12 +183,12 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     }
   }
 
-  const sourceFile = await resolveUpload(form.get('sourceFile'), form.get('sourceUploadId'))
-  if (sourceFile) {
-    if (sourceFile.size > 40 * 1024 * 1024) return NextResponse.json({ error: 'Source archive too large (max 40MB).' }, { status: 400 })
-    const saved = await saveUpload(sourceFile, user.id)
-    data.sourceFileId = saved.id
-    data.sourceFileName = sourceFile.name
+  const srcName = String(form.get('sourceName') || (form.get('sourceFile') instanceof File ? (form.get('sourceFile') as File).name : 'source.zip'))
+  const resolvedSource = await resolveUgcUpload(form.get('sourceFile'), form.get('sourceUploadId'), user.id, srcName, 'application/zip')
+  if (resolvedSource) {
+    if (resolvedSource.size > 40 * 1024 * 1024) return NextResponse.json({ error: 'Source archive too large (max 40MB).' }, { status: 400 })
+    data.sourceFileId = resolvedSource.fileId
+    data.sourceFileName = srcName
   }
 
   // the owner can re-skin their game page: new icon / thumbnail (same limits
@@ -243,6 +248,26 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     const m = await saveUpload(entry, user.id)
     current.push({ fileId: m.id, type: isVideo ? 'video' : 'image', name: entry.name })
     added = true
+  }
+  const mediaUploadsRaw = form.get('mediaUploads')
+  if (typeof mediaUploadsRaw === 'string' && mediaUploadsRaw.trim()) {
+    let list: Array<{ uploadId: string; name: string; type: string }> = []
+    try { list = JSON.parse(mediaUploadsRaw) } catch {}
+    for (const item of Array.isArray(list) ? list : []) {
+      if (current.length >= 8) return NextResponse.json({ error: 'Max 8 media items.' }, { status: 400 })
+      const isVideo = String(item.type || '').startsWith('video/')
+      const isImage = String(item.type || '').startsWith('image/')
+      if (!isVideo && !isImage) continue
+      const resolved = await resolveUgcUpload(null, item.uploadId, user.id, item.name || 'media.bin', item.type || 'application/octet-stream')
+      if (resolved) {
+        const maxMB = isVideo ? 100 : 8
+        if (resolved.size > maxMB * 1024 * 1024) {
+          return NextResponse.json({ error: `"${item.name}" is too large (max ${maxMB}MB).` }, { status: 400 })
+        }
+        current.push({ fileId: resolved.fileId, type: isVideo ? 'video' : 'image', name: item.name || 'media' })
+        added = true
+      }
+    }
   }
   if (added) data.mediaJson = JSON.stringify(current)
 

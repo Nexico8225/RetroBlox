@@ -86,15 +86,38 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Chunk too large (max 25MB per chunk).' }, { status: 413 })
     }
 
-    // 1. Save chunk to disk for local streaming assembly (in tmpdir, safe on all environments)
-    await saveDiskChunk(uploadId, idx, buf, name, mime).catch(() => {})
+    // 1. Save chunk to disk for local streaming assembly (skip on Vercel ephemeral /tmp)
+    let savedToDisk = false
+    if (!process.env.VERCEL) {
+      try {
+        await saveDiskChunk(uploadId, idx, buf, name, mime)
+        savedToDisk = true
+      } catch {}
+    }
 
     // 2. Keep in database for multi-host / cloud streaming via /api/files/[id]
-    const path = `chunk:${uploadId}:${String(idx).padStart(4, '0')}`
-    await db.uploadedFile.deleteMany({ where: { path } }).catch(() => {})
-    await db.uploadedFile.create({
-      data: { filename: name, path, mimeType: mime, size: buf.length, data: new Uint8Array(buf) },
-    }).catch(() => {})
+    const chunkPath = `chunk:${uploadId}:${String(idx).padStart(5, '0')}`
+    const isRetry = req.headers.get('x-chunk-retry') === '1'
+    if (isRetry) {
+      await db.uploadedFile.deleteMany({
+        where: {
+          path: { in: [`chunk:${uploadId}:${String(idx).padStart(4, '0')}`, chunkPath] },
+        },
+      }).catch(() => {})
+    }
+    try {
+      await db.uploadedFile.create({
+        data: { filename: name, path: chunkPath, mimeType: mime, size: buf.length, data: new Uint8Array(buf) },
+      })
+    } catch (dbErr: any) {
+      console.error('Chunk DB write failed:', idx, uploadId, dbErr?.message || dbErr)
+      if (!savedToDisk || process.env.VERCEL || process.env.DATABASE_URL?.startsWith('libsql:')) {
+        return NextResponse.json(
+          { error: dbErr?.message || 'Failed to persist chunk in database' },
+          { status: 500 }
+        )
+      }
+    }
 
     if (idx === 0) purgeStaleChunks().catch(() => {})
 

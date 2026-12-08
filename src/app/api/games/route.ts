@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { getUserFromReq } from '@/lib/auth'
-import { saveUpload, resolveGameUpload } from '@/lib/uploads'
+import { saveUpload, resolveGameUpload, resolveUgcUpload } from '@/lib/uploads'
 import { Prisma } from '@prisma/client'
 import { genreShelf } from '@/lib/genres'
 import { healGameSeqs } from '@/lib/seq'
+
+export const maxDuration = 60
+export const dynamic = 'force-dynamic'
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url)
@@ -217,6 +220,8 @@ export async function POST(req: NextRequest) {
     const gameFile = form.get('gameFile')
     const gameUploadId = form.get('gameUploadId') || form.get('gameFileUploadId')
     const gameFileName = form.get('gameFileName') || (gameFile instanceof File ? gameFile.name : null)
+    const gameTotalChunksRaw = Number(form.get('gameTotalChunks') || 0)
+    const expectedChunks = Number.isInteger(gameTotalChunksRaw) && gameTotalChunksRaw > 0 ? gameTotalChunksRaw : undefined
 
     let saved: { id: string; filename: string; size: number } | null = null
 
@@ -232,9 +237,9 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: 'Game file is too large (max 5 GB).' }, { status: 400 })
       }
 
-      saved = await resolveGameUpload(gameFile, gameUploadId, gameFileName, user.id)
+      saved = await resolveGameUpload(gameFile, gameUploadId, gameFileName, user.id, expectedChunks)
       if (!saved) {
-        return NextResponse.json({ error: 'Could not process game upload. Please try again.' }, { status: 400 })
+        return NextResponse.json({ error: 'Could not process game upload — one or more file chunks were missing. Please try again.' }, { status: 400 })
       }
     }
 
@@ -264,16 +269,21 @@ export async function POST(req: NextRequest) {
     let sourceFileId: string | null = null
     let sourceFileName: string | null = null
     const sourceFile = form.get('sourceFile')
-    if (sourceFile instanceof File && sourceFile.size > 0) {
-      if (sourceFile.size > 40 * 1024 * 1024) {
+    const sourceUploadId = form.get('sourceUploadId')
+    const sourceName = String(form.get('sourceName') || (sourceFile instanceof File ? sourceFile.name : 'source.zip'))
+    if (sourceFile instanceof File && sourceFile.size > 40 * 1024 * 1024) {
+      return NextResponse.json({ error: 'Source code archive too large (max 40MB).' }, { status: 400 })
+    }
+    const resolvedSrc = await resolveUgcUpload(sourceFile, sourceUploadId, user.id, sourceName, 'application/zip')
+    if (resolvedSrc) {
+      if (resolvedSrc.size > 40 * 1024 * 1024) {
         return NextResponse.json({ error: 'Source code archive too large (max 40MB).' }, { status: 400 })
       }
-      const src = await saveUpload(sourceFile, user.id)
-      sourceFileId = src.id
-      sourceFileName = sourceFile.name
+      sourceFileId = resolvedSrc.fileId
+      sourceFileName = sourceName
     }
 
-    // Steam-style media gallery: videos + images shown on the game page
+    // Steam-style media gallery: videos + images shown on the game page (supports direct + chunked uploads)
     const media: { fileId: string; type: string; name: string }[] = []
     for (const entry of form.getAll('media')) {
       if (!(entry instanceof File) || entry.size === 0) continue
@@ -289,6 +299,25 @@ export async function POST(req: NextRequest) {
       }
       const m = await saveUpload(entry, user.id)
       media.push({ fileId: m.id, type: isVideo ? 'video' : 'image', name: entry.name })
+    }
+    const mediaUploadsRaw = form.get('mediaUploads')
+    if (typeof mediaUploadsRaw === 'string' && mediaUploadsRaw.trim()) {
+      let list: Array<{ uploadId: string; name: string; type: string }> = []
+      try { list = JSON.parse(mediaUploadsRaw) } catch {}
+      for (const item of Array.isArray(list) ? list : []) {
+        if (media.length >= 8) return NextResponse.json({ error: 'Max 8 media items (videos + screenshots).' }, { status: 400 })
+        const isVideo = String(item.type || '').startsWith('video/')
+        const isImage = String(item.type || '').startsWith('image/')
+        if (!isVideo && !isImage) continue
+        const resolved = await resolveUgcUpload(null, item.uploadId, user.id, item.name || 'media.bin', item.type || 'application/octet-stream')
+        if (resolved) {
+          const maxMB = isVideo ? 100 : 8
+          if (resolved.size > maxMB * 1024 * 1024) {
+            return NextResponse.json({ error: `"${item.name}" is too large (max ${maxMB}MB).` }, { status: 400 })
+          }
+          media.push({ fileId: resolved.fileId, type: isVideo ? 'video' : 'image', name: item.name || 'media' })
+        }
+      }
     }
 
     const game = await db.game.create({

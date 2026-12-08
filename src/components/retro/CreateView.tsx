@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useRetro, api, GENRES, SUBGENRE_IDEAS, flash } from '@/lib/store'
+import { useRetro, api, GENRES, SUBGENRE_IDEAS, flash, DIRECT_UPLOAD_MAX, attachUpload, uploadChunkedFile } from '@/lib/store'
 import { WEB_TEMPLATES, buildWebGameDoc } from '@/lib/webgame'
 
 /* Publish a game: build file (Unity/Godot/anything), optional source code,
@@ -94,48 +94,26 @@ export function CreateView() {
     setUploadStatus('')
     try {
       let gameUploadId = ''
+      let gameTotalChunks = 0
 
-      // High-speed chunked upload for files > 2MB: raw binary chunks, 3.5MB slices, 3x parallel streams
-      if (engine !== 'Web' && gameFile && gameFile.size > 2 * 1024 * 1024) {
-        gameUploadId = 'up' + Math.random().toString(36).substring(2, 10) + Date.now().toString(36)
-        const CHUNK_SIZE = 3.5 * 1024 * 1024 // 3.5MB raw binary (fast, fits under Vercel 4.5MB body limit)
-        const totalChunks = Math.ceil(gameFile.size / CHUNK_SIZE)
-        let uploadedChunks = 0
-
-        // Process with concurrency of 3 parallel uploads
-        const queue: number[] = Array.from({ length: totalChunks }, (_, i) => i)
-        const worker = async () => {
-          while (queue.length > 0) {
-            const i = queue.shift()!
-            const start = i * CHUNK_SIZE
-            const end = Math.min(gameFile.size, start + CHUNK_SIZE)
-            const chunkBlob = gameFile.slice(start, end)
-
-            const chunkFd = new FormData()
-            chunkFd.append('uploadId', gameUploadId)
-            chunkFd.append('idx', String(i))
-            chunkFd.append('name', gameFile.name)
-            chunkFd.append('mime', gameFile.type || 'application/octet-stream')
-            chunkFd.append('file', chunkBlob, 'chunk.bin')
-
-            await api('/api/uploads/chunk', {
-              method: 'POST',
-              body: chunkFd,
-            }).catch((err) => {
-              throw new Error(`Upload failed at chunk ${i + 1}/${totalChunks}: ${err?.message || 'Server error'}`)
-            })
-
-            uploadedChunks++
-            const pct = Math.round((uploadedChunks / totalChunks) * 100)
-            const uploadedMB = (Math.min(gameFile.size, uploadedChunks * CHUNK_SIZE) / (1024 * 1024)).toFixed(1)
-            const totalMB = (gameFile.size / (1024 * 1024)).toFixed(1)
-            setUploadProgress(pct)
-            setUploadStatus(`Uploading ${gameFile.name}: ${pct}% (${uploadedMB} MB / ${totalMB} MB)...`)
-          }
-        }
-
-        // Run 3 workers in parallel
-        await Promise.all([worker(), worker(), worker()])
+      // Reliable chunked upload for files > DIRECT_UPLOAD_MAX (2MB slices, 2 parallel workers, 5x auto-retry + timeout)
+      if (engine !== 'Web' && gameFile && gameFile.size > DIRECT_UPLOAD_MAX) {
+        const up = await uploadChunkedFile(gameFile, gameFile.name, gameFile.type || 'application/octet-stream', {
+          concurrency: 2,
+          onProgress: (p) => {
+            const uploadedMB = (p.uploadedBytes / (1024 * 1024)).toFixed(1)
+            const totalMB = (p.totalBytes / (1024 * 1024)).toFixed(1)
+            setUploadProgress(p.pct)
+            setUploadStatus(
+              p.retrying
+                ? `Retrying ${gameFile.name} (attempt ${p.retrying + 1}): ${p.pct}% (${uploadedMB} MB / ${totalMB} MB)...`
+                : `Uploading ${gameFile.name}: ${p.pct}% (${uploadedMB} MB / ${totalMB} MB)...`
+            )
+          },
+        })
+        gameUploadId = up.uploadId
+        gameTotalChunks = up.totalChunks
+        setUploadProgress(100)
         setUploadStatus('Finalizing upload and publishing...')
       }
 
@@ -156,12 +134,47 @@ export function CreateView() {
       } else if (gameUploadId) {
         fd.append('gameUploadId', gameUploadId)
         fd.append('gameFileName', gameFile!.name)
+        fd.append('gameTotalChunks', String(gameTotalChunks))
       } else if (gameFile) {
         fd.append('gameFile', gameFile)
       }
 
-      if (sourceFile) fd.append('sourceFile', sourceFile)
-      for (const m of mediaFiles) fd.append('media', m)
+      if (sourceFile) {
+        await attachUpload(
+          fd,
+          'sourceFile',
+          sourceFile,
+          sourceFile.name,
+          sourceFile.type || 'application/zip',
+          (note) => setUploadStatus(note),
+          (pct) => setUploadProgress(pct)
+        )
+        // Map sourceFileUploadId -> sourceUploadId for /api/games
+        const sId = fd.get('sourceFileUploadId')
+        if (typeof sId === 'string' && sId) {
+          fd.delete('sourceFileUploadId')
+          fd.append('sourceUploadId', sId)
+          fd.append('sourceName', sourceFile.name)
+        }
+      }
+
+      const chunkedMedia: Array<{ uploadId: string; name: string; type: string }> = []
+      for (const m of mediaFiles) {
+        if (m.size > DIRECT_UPLOAD_MAX) {
+          const mu = await uploadChunkedFile(m, m.name, m.type || 'application/octet-stream', {
+            onProgress: (p) => {
+              setUploadProgress(p.pct)
+              setUploadStatus(`Uploading media ${m.name}: ${p.pct}%...`)
+            },
+          })
+          chunkedMedia.push({ uploadId: mu.uploadId, name: m.name, type: m.type })
+        } else {
+          fd.append('media', m)
+        }
+      }
+      if (chunkedMedia.length > 0) {
+        fd.append('mediaUploads', JSON.stringify(chunkedMedia))
+      }
 
       const res = await api<{ game: { id: string; name: string } }>('/api/games', { method: 'POST', body: fd })
       flash(setToast, 'Game published! It is now live with 0 downloads.')
@@ -522,6 +535,12 @@ export function CreateView() {
                 }}
               />
             </div>
+          </div>
+        )}
+
+        {error && (
+          <div role="alert" style={{ background: '#fdebe9', border: '1px solid #e1231a', color: '#a81a13', fontSize: 11, padding: '7px 10px', borderRadius: 3 }}>
+            {error}
           </div>
         )}
 

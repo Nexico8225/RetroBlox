@@ -113,8 +113,147 @@ export async function api<T>(url: string, options?: RequestInit): Promise<T> {
    uploadId reference (`<field>UploadId`) to any FormData.
 ------------------------------------------------------------------ */
 
-export const DIRECT_UPLOAD_MAX = 3 * 1024 * 1024
-const CHUNK_BYTES = 2.5 * 1024 * 1024
+export const DIRECT_UPLOAD_MAX = 2 * 1024 * 1024
+const CHUNK_BYTES = 2 * 1024 * 1024
+
+export interface ChunkUploadProgress {
+  uploadId: string
+  completedChunks: number
+  totalChunks: number
+  uploadedBytes: number
+  totalBytes: number
+  pct: number
+  retrying?: number
+}
+
+export function makeUploadId(): string {
+  try {
+    return crypto.randomUUID().replace(/-/g, '')
+  } catch {
+    return `up${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`.slice(0, 40)
+  }
+}
+
+async function postChunkWithRetry(
+  uploadId: string,
+  idx: number,
+  chunk: Blob,
+  name: string,
+  mime: string,
+  onRetry?: (attempt: number) => void
+): Promise<void> {
+  const maxAttempts = 5
+  const token = getAuthToken()
+  let lastErr: Error | null = null
+
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    if (attempt > 0) {
+      onRetry?.(attempt)
+      await new Promise((r) => setTimeout(r, Math.min(6000, 600 * Math.pow(2, attempt - 1))))
+    }
+    const ctrl = new AbortController()
+    const timer = setTimeout(() => ctrl.abort(), 45_000)
+    try {
+      const chunkFd = new FormData()
+      chunkFd.append('uploadId', uploadId)
+      chunkFd.append('idx', String(idx))
+      chunkFd.append('name', name)
+      chunkFd.append('mime', mime || 'application/octet-stream')
+      chunkFd.append('file', chunk, 'chunk.bin')
+
+      const headers: Record<string, string> = {}
+      if (token) headers['Authorization'] = `Bearer ${token}`
+      if (attempt > 0) headers['x-chunk-retry'] = '1'
+
+      const res = await fetch('/api/uploads/chunk', {
+        method: 'POST',
+        headers,
+        body: chunkFd,
+        signal: ctrl.signal,
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        const msg = (data as { error?: string; message?: string }).error || (data as { message?: string }).message || `Server error (${res.status})`
+        // Do not retry auth or permanent client validation failures
+        if (res.status === 401 || res.status === 403 || res.status === 400 || res.status === 413) {
+          throw new Error(msg)
+        }
+        throw new Error(msg)
+      }
+      return
+    } catch (err) {
+      const msg = err instanceof Error
+        ? (err.name === 'AbortError' ? 'Chunk request timed out (45s)' : err.message)
+        : 'Network error'
+      lastErr = new Error(msg)
+      if (/login required|too large|bad upload|bad chunk/i.test(msg)) throw lastErr
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+  throw lastErr || new Error('Chunk upload failed after retries')
+}
+
+export async function uploadChunkedFile(
+  blob: Blob,
+  name: string,
+  mime: string,
+  options?: {
+    chunkBytes?: number
+    concurrency?: number
+    onProgress?: (p: ChunkUploadProgress) => void
+  }
+): Promise<{ uploadId: string; totalChunks: number; name: string }> {
+  if (blob.size > 5 * 1024 * 1024 * 1024) {
+    throw new Error(`"${name}" is too large (max 5 GB).`)
+  }
+  const chunkSize = options?.chunkBytes ?? CHUNK_BYTES
+  const concurrency = Math.max(1, Math.min(3, options?.concurrency ?? 2))
+  const uploadId = makeUploadId()
+  const totalChunks = Math.ceil(blob.size / chunkSize)
+  let completedChunks = 0
+  let uploadedBytes = 0
+  const queue: number[] = Array.from({ length: totalChunks }, (_, i) => i)
+
+  const worker = async () => {
+    while (queue.length > 0) {
+      const idx = queue.shift()
+      if (idx === undefined) break
+      const start = idx * chunkSize
+      const end = Math.min(blob.size, start + chunkSize)
+      const chunk = blob.slice(start, end)
+      try {
+        await postChunkWithRetry(uploadId, idx, chunk, name, mime, (attempt) => {
+          options?.onProgress?.({
+            uploadId,
+            completedChunks,
+            totalChunks,
+            uploadedBytes,
+            totalBytes: blob.size,
+            pct: Math.round((completedChunks / totalChunks) * 100),
+            retrying: attempt,
+          })
+        })
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Server error'
+        throw new Error(`Upload failed at chunk ${idx + 1}/${totalChunks}: ${msg}`)
+      }
+      completedChunks++
+      uploadedBytes = Math.min(blob.size, uploadedBytes + (end - start))
+      options?.onProgress?.({
+        uploadId,
+        completedChunks,
+        totalChunks,
+        uploadedBytes,
+        totalBytes: blob.size,
+        pct: Math.round((completedChunks / totalChunks) * 100),
+      })
+    }
+  }
+
+  await Promise.all(Array.from({ length: Math.min(concurrency, totalChunks) }, () => worker()))
+  return { uploadId, totalChunks, name }
+}
 
 export async function attachUpload(
   fd: FormData,
@@ -129,34 +268,19 @@ export async function attachUpload(
     fd.append(field, blob, name)
     return
   }
-  let uploadId: string
-  try {
-    uploadId = crypto.randomUUID().replace(/-/g, '')
-  } catch {
-    uploadId = `u${Date.now().toString(16)}${Math.random().toString(16).slice(2).padEnd(12, '0')}`.slice(0, 40)
-  }
-  if (blob.size > 5 * 1024 * 1024 * 1024) {
-    throw new Error(`"${name}" is too large (max 5 GB).`)
-  }
-  const total = Math.ceil(blob.size / CHUNK_BYTES)
-  for (let idx = 0; idx < total; idx++) {
-    const chunk = blob.slice(idx * CHUNK_BYTES, (idx + 1) * CHUNK_BYTES)
-    const pct = Math.round(((idx + 1) / total) * 100)
-    onProgress?.(pct)
-    onNote?.(`Uploading ${name} — part ${idx + 1} of ${total} (${pct}%)…`)
-    const chunkFd = new FormData()
-    chunkFd.append('uploadId', uploadId)
-    chunkFd.append('idx', String(idx))
-    chunkFd.append('name', name)
-    chunkFd.append('mime', mime)
-    chunkFd.append('file', chunk, name)
-    await api(`/api/uploads/chunk`, {
-      method: 'POST',
-      body: chunkFd,
-    })
-  }
-  fd.append(`${field}UploadId`, uploadId)
+  const res = await uploadChunkedFile(blob, name, mime, {
+    onProgress: (p) => {
+      onProgress?.(p.pct)
+      onNote?.(
+        p.retrying
+          ? `Retrying ${name} (attempt ${p.retrying + 1}) — ${p.pct}%…`
+          : `Uploading ${name} — part ${p.completedChunks} of ${p.totalChunks} (${p.pct}%)…`
+      )
+    },
+  })
+  fd.append(`${field}UploadId`, res.uploadId)
   fd.append(`${field}Name`, name)
+  fd.append(`${field}TotalChunks`, String(res.totalChunks))
 }
 
 export function timeAgo(date: string | Date): string {

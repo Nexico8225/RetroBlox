@@ -74,7 +74,7 @@ export async function saveUpload(file: File, userId?: string) {
       path: diskPath,
       mimeType: file.type || 'application/octet-stream',
       size: finalSize,
-      data: dbBuf,
+      data: dbBuf ? new Uint8Array(dbBuf) : null,
     },
   })
 }
@@ -188,24 +188,64 @@ export async function finalizeDiskChunkUpload(
   }
 }
 
-/** rename a chunk set to its kept form; returns the chunk count (0 = no set). */
-export async function keepChunks(uploadId: string): Promise<number> {
+export interface KeptChunkSummary {
+  count: number
+  totalSize: number
+  filename: string
+  mimeType: string
+}
+
+/** Rename a chunk set to its kept form in one atomic SQL update; returns summary or null. */
+export async function keepChunksDetailed(
+  uploadId: string,
+  expectedCount?: number
+): Promise<KeptChunkSummary | null> {
   const prefix = CHUNK_PREFIX + uploadId + ':'
   const chunks = await db.uploadedFile.findMany({
     where: { path: { startsWith: prefix } },
     orderBy: { path: 'asc' },
-    select: { id: true, path: true },
+    select: { id: true, path: true, size: true, filename: true, mimeType: true },
   })
-  if (chunks.length === 0) return 0
-  for (let i = 0; i < chunks.length; i++) {
-    const idx = chunks[i].path.slice(prefix.length)
-    if (Number(idx) !== i) return 0
-    await db.uploadedFile.update({
-      where: { id: chunks[i].id },
-      data: { path: `keep:${uploadId}:${idx}` },
-    })
+  if (chunks.length === 0) return null
+
+  const byIdx = new Map<number, (typeof chunks)[number]>()
+  const dupIds: string[] = []
+  for (const c of chunks) {
+    const idx = Number(c.path.slice(prefix.length))
+    if (!Number.isInteger(idx) || idx < 0) return null
+    const prev = byIdx.get(idx)
+    if (prev) dupIds.push(prev.id)
+    byIdx.set(idx, c)
   }
-  return chunks.length
+
+  const count = byIdx.size
+  if (expectedCount && expectedCount > 0 && count !== expectedCount) return null
+  for (let i = 0; i < count; i++) {
+    if (!byIdx.has(i)) return null
+  }
+
+  if (dupIds.length > 0) {
+    await db.uploadedFile.deleteMany({ where: { id: { in: dupIds } } }).catch(() => {})
+  }
+
+  // Rename all chunks in a single DB statement instead of N sequential roundtrips
+  await db.$executeRaw`UPDATE "UploadedFile" SET "path" = 'keep:' || substr("path", 7) WHERE "path" LIKE ${prefix + '%'}`
+
+  let totalSize = 0
+  for (const row of byIdx.values()) totalSize += row.size || 0
+  const first = byIdx.get(0)!
+  return {
+    count,
+    totalSize,
+    filename: first.filename || 'game.bin',
+    mimeType: first.mimeType || 'application/octet-stream',
+  }
+}
+
+/** rename a chunk set to its kept form; returns the chunk count (0 = no set). */
+export async function keepChunks(uploadId: string, expectedCount?: number): Promise<number> {
+  const res = await keepChunksDetailed(uploadId, expectedCount)
+  return res ? res.count : 0
 }
 
 /** hygiene — remove chunk rows from failed/abandoned publishes (older than a day) */
@@ -265,26 +305,20 @@ export async function resolveGameUpload(
   field: FormDataEntryValue | null,
   idField: FormDataEntryValue | null,
   fileNameField?: FormDataEntryValue | null,
-  userId?: string
+  userId?: string,
+  expectedChunks?: number
 ): Promise<{ id: string; filename: string; size: number } | null> {
   const uploadId = typeof idField === 'string' ? idField.trim() : ''
   const customName = typeof fileNameField === 'string' ? fileNameField.trim() : ''
 
   if (uploadId && /^[a-zA-Z0-9_-]{8,64}$/.test(uploadId)) {
     // 1. Rename chunk: -> keep: in database (universal across Vercel, Turso cloud DB, and local)
-    const keptCount = await keepChunks(uploadId)
-    if (keptCount > 0) {
-      finalizeDiskChunkUpload(uploadId, customName).catch(() => {})
-      const chunkRow = await db.uploadedFile.findFirst({
-        where: { path: { startsWith: `keep:${uploadId}:` } },
-        select: { filename: true, mimeType: true },
-      })
-      const totalAgg = await db.uploadedFile.aggregate({
-        where: { path: { startsWith: `keep:${uploadId}:` } },
-        _sum: { size: true },
-      })
-      const totalSize = totalAgg._sum.size || 0
-      const resolvedName = customName || chunkRow?.filename || 'game.exe'
+    const kept = await keepChunksDetailed(uploadId, expectedChunks)
+    if (kept) {
+      if (!process.env.VERCEL && !process.env.DATABASE_URL?.startsWith('libsql:')) {
+        finalizeDiskChunkUpload(uploadId, customName).catch(() => {})
+      }
+      const resolvedName = customName || kept.filename || 'game.exe'
 
       await db.uploadedFile.upsert({
         where: { id: uploadId },
@@ -292,22 +326,24 @@ export async function resolveGameUpload(
           id: uploadId,
           filename: resolvedName,
           path: path.join(UPLOAD_DIR, `${uploadId}_${resolvedName}`),
-          mimeType: chunkRow?.mimeType || 'application/octet-stream',
-          size: totalSize,
+          mimeType: kept.mimeType || 'application/octet-stream',
+          size: kept.totalSize,
           data: null,
         },
         update: {
           filename: resolvedName,
-          size: totalSize,
+          size: kept.totalSize,
         },
       }).catch(() => {})
 
-      return { id: uploadId, filename: resolvedName, size: totalSize }
+      return { id: uploadId, filename: resolvedName, size: kept.totalSize }
     }
 
-    // 2. Check if finalized on disk
-    const diskResult = await finalizeDiskChunkUpload(uploadId, customName)
-    if (diskResult) return diskResult
+    // 2. Check if finalized on disk (non-Vercel)
+    if (!process.env.VERCEL) {
+      const diskResult = await finalizeDiskChunkUpload(uploadId, customName)
+      if (diskResult) return diskResult
+    }
 
     // 3. Check if already exists in uploadedFile table
     const existing = await db.uploadedFile.findUnique({ where: { id: uploadId } })
@@ -315,20 +351,22 @@ export async function resolveGameUpload(
       return { id: existing.id, filename: existing.filename, size: existing.size }
     }
 
-    // 4. Fallback to DB-backed chunks
-    const assembled = await assembleUpload(uploadId)
-    if (assembled) {
-      const saved = await db.uploadedFile.create({
-        data: {
-          id: uploadId,
-          filename: customName || assembled.filename,
-          path: path.join(UPLOAD_DIR, `${uploadId}_${customName || assembled.filename}`),
-          mimeType: assembled.mimeType,
-          size: assembled.data.length,
-          data: assembled.data.length < 16 * 1024 * 1024 ? assembled.data : null,
-        },
-      })
-      return { id: saved.id, filename: saved.filename, size: saved.size }
+    // 4. Fallback to DB-backed chunks (only when no expectedChunks mismatch)
+    if (!expectedChunks) {
+      const assembled = await assembleUpload(uploadId)
+      if (assembled) {
+        const saved = await db.uploadedFile.create({
+          data: {
+            id: uploadId,
+            filename: customName || assembled.filename,
+            path: path.join(UPLOAD_DIR, `${uploadId}_${customName || assembled.filename}`),
+            mimeType: assembled.mimeType,
+            size: assembled.data.length,
+            data: assembled.data.length < 4 * 1024 * 1024 ? new Uint8Array(assembled.data) : null,
+          },
+        })
+        return { id: saved.id, filename: saved.filename, size: saved.size }
+      }
     }
   }
 
@@ -341,7 +379,7 @@ export async function resolveGameUpload(
 }
 
 /**
- * Fast UGC Upload Resolver: handles direct Files or chunked uploadIds without
+ * Fast UGC / Asset Upload Resolver: handles direct Files or chunked uploadIds without
  * re-downloading or re-inserting multi-megabyte blobs over database HTTP.
  */
 export async function resolveUgcUpload(
@@ -353,19 +391,12 @@ export async function resolveUgcUpload(
 ): Promise<{ fileId: string; size: number } | null> {
   const uploadId = typeof idField === 'string' ? idField.trim() : ''
   if (uploadId && /^[a-zA-Z0-9_-]{8,64}$/.test(uploadId)) {
-    const keptCount = await keepChunks(uploadId)
-    if (keptCount > 0) {
-      finalizeDiskChunkUpload(uploadId, fallbackName, fallbackMime).catch(() => {})
-      const chunkRow = await db.uploadedFile.findFirst({
-        where: { path: { startsWith: `keep:${uploadId}:` } },
-        select: { filename: true, mimeType: true },
-      })
-      const totalAgg = await db.uploadedFile.aggregate({
-        where: { path: { startsWith: `keep:${uploadId}:` } },
-        _sum: { size: true },
-      })
-      const totalSize = totalAgg._sum.size || 0
-      const resolvedName = chunkRow?.filename || fallbackName
+    const kept = await keepChunksDetailed(uploadId)
+    if (kept) {
+      if (!process.env.VERCEL && !process.env.DATABASE_URL?.startsWith('libsql:')) {
+        finalizeDiskChunkUpload(uploadId, fallbackName, fallbackMime).catch(() => {})
+      }
+      const resolvedName = kept.filename || fallbackName
 
       await db.uploadedFile.upsert({
         where: { id: uploadId },
@@ -373,17 +404,17 @@ export async function resolveUgcUpload(
           id: uploadId,
           filename: resolvedName,
           path: path.join(UPLOAD_DIR, `${uploadId}_${resolvedName}`),
-          mimeType: chunkRow?.mimeType || fallbackMime,
-          size: totalSize,
+          mimeType: kept.mimeType || fallbackMime,
+          size: kept.totalSize,
           data: null,
         },
         update: {
           filename: resolvedName,
-          size: totalSize,
+          size: kept.totalSize,
         },
       }).catch(() => {})
 
-      return { fileId: uploadId, size: totalSize }
+      return { fileId: uploadId, size: kept.totalSize }
     }
 
     const existing = await db.uploadedFile.findUnique({ where: { id: uploadId } })

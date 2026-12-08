@@ -3,7 +3,7 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useRetro, api, fmtDate, fmtCount, timeAgo, type RetroUser } from '@/lib/store'
+import { useRetro, api, fmtDate, fmtCount, timeAgo, DIRECT_UPLOAD_MAX, attachUpload, uploadChunkedFile, type RetroUser } from '@/lib/store'
 import { FxToolbar, FxText } from '@/lib/textfx'
 import { Avatar, OnlineDot } from './Shell'
 import { GameSummary, ThumbIcon } from './HomeView'
@@ -482,9 +482,38 @@ export function GameDetailView({ id }: { id: string }) {
     setUpdating(true)
     try {
       const fd = new FormData()
-      if (build) fd.append('gameFile', build)
-      if (source) fd.append('sourceFile', source)
-      if (!includeBuild && !includeSource && mediaFile) fd.append('media', mediaFile)
+      if (build) {
+        if (build.size > DIRECT_UPLOAD_MAX) {
+          const up = await uploadChunkedFile(build, build.name, build.type || 'application/octet-stream', {
+            concurrency: 2,
+            onProgress: (p) => setToast(`Uploading ${build.name}: ${p.pct}%`),
+          })
+          fd.append('gameUploadId', up.uploadId)
+          fd.append('gameFileName', build.name)
+          fd.append('gameTotalChunks', String(up.totalChunks))
+        } else {
+          fd.append('gameFile', build)
+        }
+      }
+      if (source) {
+        await attachUpload(fd, 'sourceFile', source, source.name, source.type || 'application/zip', (note) => setToast(note))
+        const sId = fd.get('sourceFileUploadId')
+        if (typeof sId === 'string' && sId) {
+          fd.delete('sourceFileUploadId')
+          fd.append('sourceUploadId', sId)
+          fd.append('sourceName', source.name)
+        }
+      }
+      if (!includeBuild && !includeSource && mediaFile) {
+        if (mediaFile.size > DIRECT_UPLOAD_MAX) {
+          const mu = await uploadChunkedFile(mediaFile, mediaFile.name, mediaFile.type || 'application/octet-stream', {
+            onProgress: (p) => setToast(`Uploading ${mediaFile.name}: ${p.pct}%`),
+          })
+          fd.append('mediaUploads', JSON.stringify([{ uploadId: mu.uploadId, name: mediaFile.name, type: mediaFile.type }]))
+        } else {
+          fd.append('media', mediaFile)
+        }
+      }
       await api(`/api/games/${game.id}`, { method: 'PATCH', body: fd })
       setToast('Game updated!')
       setTimeout(() => setToast(null), 2200)
@@ -511,7 +540,14 @@ export function GameDetailView({ id }: { id: string }) {
     setUpdating(true)
     try {
       const fd = new FormData()
-      fd.append('media', f)
+      if (f.size > DIRECT_UPLOAD_MAX) {
+        const mu = await uploadChunkedFile(f, f.name, f.type || 'application/octet-stream', {
+          onProgress: (p) => setToast(`Uploading ${f.name}: ${p.pct}%`),
+        })
+        fd.append('mediaUploads', JSON.stringify([{ uploadId: mu.uploadId, name: f.name, type: f.type }]))
+      } else {
+        fd.append('media', f)
+      }
       await api(`/api/games/${game.id}`, { method: 'PATCH', body: fd })
       setToast('Media added to the gallery!')
       setTimeout(() => setToast(null), 2200)
