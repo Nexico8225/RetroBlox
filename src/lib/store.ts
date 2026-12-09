@@ -114,7 +114,7 @@ export async function api<T>(url: string, options?: RequestInit): Promise<T> {
 ------------------------------------------------------------------ */
 
 export const DIRECT_UPLOAD_MAX = 2 * 1024 * 1024
-const CHUNK_BYTES = 2 * 1024 * 1024
+const CHUNK_BYTES = Math.floor(2.8 * 1024 * 1024)
 
 export interface ChunkUploadProgress {
   uploadId: string
@@ -123,6 +123,7 @@ export interface ChunkUploadProgress {
   uploadedBytes: number
   totalBytes: number
   pct: number
+  bytesPerSec?: number
   retrying?: number
 }
 
@@ -213,11 +214,12 @@ export async function uploadChunkedFile(
     throw new Error(`"${name}" is too large (max 5 GB).`)
   }
   const chunkSize = options?.chunkBytes ?? CHUNK_BYTES
-  const concurrency = Math.max(1, Math.min(3, options?.concurrency ?? 2))
+  const concurrency = Math.max(1, Math.min(6, options?.concurrency ?? 4))
   const uploadId = makeUploadId()
   const totalChunks = Math.ceil(blob.size / chunkSize)
   let completedChunks = 0
   let uploadedBytes = 0
+  const startedAt = Date.now()
   const queue: number[] = Array.from({ length: totalChunks }, (_, i) => i)
 
   const worker = async () => {
@@ -229,6 +231,7 @@ export async function uploadChunkedFile(
       const chunk = blob.slice(start, end)
       try {
         await postChunkWithRetry(uploadId, idx, chunk, name, mime, (attempt) => {
+          const elapsed = Math.max(0.1, (Date.now() - startedAt) / 1000)
           options?.onProgress?.({
             uploadId,
             completedChunks,
@@ -236,6 +239,7 @@ export async function uploadChunkedFile(
             uploadedBytes,
             totalBytes: blob.size,
             pct: Math.round((completedChunks / totalChunks) * 100),
+            bytesPerSec: uploadedBytes / elapsed,
             retrying: attempt,
           })
         })
@@ -245,6 +249,7 @@ export async function uploadChunkedFile(
       }
       completedChunks++
       uploadedBytes = Math.min(blob.size, uploadedBytes + (end - start))
+      const elapsed = Math.max(0.1, (Date.now() - startedAt) / 1000)
       options?.onProgress?.({
         uploadId,
         completedChunks,
@@ -252,6 +257,7 @@ export async function uploadChunkedFile(
         uploadedBytes,
         totalBytes: blob.size,
         pct: Math.round((completedChunks / totalChunks) * 100),
+        bytesPerSec: uploadedBytes / elapsed,
       })
     }
   }

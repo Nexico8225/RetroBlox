@@ -174,8 +174,8 @@ export function GameDetailView({ id }: { id: string }) {
       // 1. Best-effort log play for "Games You've Played" rail
       api(`/api/games/${game.id}/play`, { method: 'POST' }).catch(() => {})
 
-      // 2. Pre-warm / cache package in browser memory so instant launch doesn't wait
-      fetch(`/api/files/${game.fileId}`, { cache: 'force-cache' }).catch(() => {})
+      // 2. Pre-warm file metadata only (do NOT download 200MB+ build inside browser while launcher downloads)
+      fetch(`/api/files/${game.fileId}?info=1`).catch(() => {})
 
       // 3. Obtain signed v2 bearer token from /api/platform/launch-token
       // (client cookie is httpOnly, so the endpoint reads it securely server-side)

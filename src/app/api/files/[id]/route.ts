@@ -19,6 +19,30 @@ export const maxDuration = 60
  */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
+  const urlObj = new URL(req.url)
+
+  // Fast-path direct chunk fetch by row id (?cid=...) — 1 PK lookup + immutable edge cache
+  const directCid = urlObj.searchParams.get('cid')
+  if (directCid && /^[a-zA-Z0-9_-]{8,64}$/.test(directCid)) {
+    const chunkRow = await db.uploadedFile.findUnique({
+      where: { id: directCid },
+      select: { data: true, path: true },
+    })
+    if (!chunkRow?.data || !chunkRow.path.startsWith(`keep:${id}:`)) {
+      return NextResponse.json({ error: 'Chunk not found' }, { status: 404 })
+    }
+    return new NextResponse(new Uint8Array(chunkRow.data), {
+      headers: {
+        'Content-Type': 'application/octet-stream',
+        'Content-Length': String(chunkRow.data.length),
+        'Cache-Control': 'public, max-age=31536000, immutable',
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
+        'Access-Control-Allow-Headers': '*',
+      },
+    })
+  }
+
   const file = await db.uploadedFile.findUnique({ where: { id } })
   const hasDisk = Boolean(file?.path && existsSync(file.path))
 
@@ -39,7 +63,6 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       }
     }
     const total = rows.reduce((s, r) => s + (r.size || 0), 0)
-    const urlObj = new URL(req.url)
 
     // 1. Info query for Launcher high-speed parallel chunking
     if (urlObj.searchParams.get('info') === '1') {
@@ -51,8 +74,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
         totalChunks: rows.length,
         mimeType: rows[0].mimeType || 'application/octet-stream',
         chunkSizes: rows.map((r) => r.size || 0),
+        chunkIds: rows.map((r) => r.id),
       }, {
         headers: {
+          'Cache-Control': 'public, max-age=60',
           'Access-Control-Allow-Origin': '*',
           'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
           'Access-Control-Allow-Headers': '*',
@@ -75,10 +100,11 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       if (!chunkData?.data) {
         return NextResponse.json({ error: 'Chunk data missing' }, { status: 404 })
       }
-      return new NextResponse(chunkData.data, {
+      return new NextResponse(new Uint8Array(chunkData.data), {
         headers: {
           'Content-Type': 'application/octet-stream',
           'Content-Length': String(chunkData.data.length),
+          'Cache-Control': 'public, max-age=31536000, immutable',
           'Access-Control-Allow-Origin': '*',
           'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
           'Access-Control-Allow-Headers': '*',

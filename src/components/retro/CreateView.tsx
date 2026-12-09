@@ -96,18 +96,19 @@ export function CreateView() {
       let gameUploadId = ''
       let gameTotalChunks = 0
 
-      // Reliable chunked upload for files > DIRECT_UPLOAD_MAX (2MB slices, 2 parallel workers, 5x auto-retry + timeout)
+      // High-speed chunked upload for files > DIRECT_UPLOAD_MAX (2.8MB slices, 5 parallel workers, 5x auto-retry + timeout)
       if (engine !== 'Web' && gameFile && gameFile.size > DIRECT_UPLOAD_MAX) {
         const up = await uploadChunkedFile(gameFile, gameFile.name, gameFile.type || 'application/octet-stream', {
-          concurrency: 2,
+          concurrency: 5,
           onProgress: (p) => {
             const uploadedMB = (p.uploadedBytes / (1024 * 1024)).toFixed(1)
             const totalMB = (p.totalBytes / (1024 * 1024)).toFixed(1)
+            const speedStr = p.bytesPerSec && p.bytesPerSec > 0 ? ` — ${(p.bytesPerSec / (1024 * 1024)).toFixed(1)} MB/s` : ''
             setUploadProgress(p.pct)
             setUploadStatus(
               p.retrying
-                ? `Retrying ${gameFile.name} (attempt ${p.retrying + 1}): ${p.pct}% (${uploadedMB} MB / ${totalMB} MB)...`
-                : `Uploading ${gameFile.name}: ${p.pct}% (${uploadedMB} MB / ${totalMB} MB)...`
+                ? `Retrying ${gameFile.name} (attempt ${p.retrying + 1}): ${p.pct}% (${uploadedMB} / ${totalMB} MB)...`
+                : `Uploading ${gameFile.name}: ${p.pct}% (${uploadedMB} / ${totalMB} MB${speedStr})...`
             )
           },
         })
