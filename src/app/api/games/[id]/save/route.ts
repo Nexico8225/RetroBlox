@@ -3,6 +3,8 @@ import { db } from '@/lib/db'
 import { getUserFromReq } from '@/lib/auth'
 
 export const runtime = 'nodejs'
+export const maxDuration = 60
+export const dynamic = 'force-dynamic'
 
 /**
  * GET /api/games/[id]/save
@@ -33,7 +35,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     return NextResponse.json({ error: 'No cloud save found' }, { status: 404 })
   }
 
-  return new NextResponse(save.data, {
+  return new NextResponse(new Uint8Array(save.data), {
     headers: {
       'Content-Type': 'application/octet-stream',
       'Content-Length': String(save.size),
