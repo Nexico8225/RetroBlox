@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { getUserFromReq } from '@/lib/auth'
+import { getUserFromReq, getVerifiedUserIdFromReq } from '@/lib/auth'
 import { purgeStaleChunks, saveDiskChunk } from '@/lib/uploads'
 
 export const runtime = 'nodejs'
@@ -17,11 +17,16 @@ export const maxDuration = 60
  */
 export async function POST(req: NextRequest) {
   try {
-    let user = await getUserFromReq(req)
-    if (!user && req.headers.get('x-retroblox-launcher') === 'desktop-client-v1') {
-      user = await db.user.findFirst({ orderBy: { createdAt: 'asc' } })
+    // Fast stateless HMAC auth avoids 100+ redundant User DB reads during big uploads
+    let authedUserId = getVerifiedUserIdFromReq(req)
+    if (!authedUserId) {
+      let user = await getUserFromReq(req)
+      if (!user && req.headers.get('x-retroblox-launcher') === 'desktop-client-v1') {
+        user = await db.user.findFirst({ orderBy: { createdAt: 'asc' } })
+      }
+      authedUserId = user?.id || null
     }
-    if (!user) return NextResponse.json({ error: 'Login required' }, { status: 401 })
+    if (!authedUserId) return NextResponse.json({ error: 'Login required' }, { status: 401 })
 
     let uploadId = ''
     let idx = 0

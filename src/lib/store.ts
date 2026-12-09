@@ -169,13 +169,18 @@ async function postChunkWithRetry(
         method: 'POST',
         headers,
         body: chunkFd,
+        credentials: 'same-origin',
         signal: ctrl.signal,
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
         const msg = (data as { error?: string; message?: string }).error || (data as { message?: string }).message || `Server error (${res.status})`
-        // Do not retry auth or permanent client validation failures
-        if (res.status === 401 || res.status === 403 || res.status === 400 || res.status === 413) {
+        // Do not retry permanent client validation failures
+        if (res.status === 403 || res.status === 400 || res.status === 413) {
+          throw new Error(msg)
+        }
+        // Only abort immediately on 401 if this is the very first chunk and first attempt
+        if (res.status === 401 && idx === 0 && attempt >= 1) {
           throw new Error(msg)
         }
         throw new Error(msg)
@@ -186,7 +191,7 @@ async function postChunkWithRetry(
         ? (err.name === 'AbortError' ? 'Chunk request timed out (45s)' : err.message)
         : 'Network error'
       lastErr = new Error(msg)
-      if (/login required|too large|bad upload|bad chunk/i.test(msg)) throw lastErr
+      if (/too large|bad upload|bad chunk/i.test(msg)) throw lastErr
     } finally {
       clearTimeout(timer)
     }

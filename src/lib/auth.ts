@@ -100,43 +100,74 @@ export function makeToken(userId: string): string {
   return makeSignedToken(userId)
 }
 
+export function extractTokensFromReq(req: NextRequest): string[] {
+  const out: string[] = []
+  const cookieTok = req.cookies.get('rb_session')?.value || ''
+  if (cookieTok) out.push(cookieTok)
+  const auth = req.headers.get('authorization') || ''
+  if (auth.startsWith('Bearer ')) {
+    const bearerTok = auth.slice(7).trim()
+    if (bearerTok && !out.includes(bearerTok)) out.push(bearerTok)
+  }
+  return out
+}
+
+/** Fast stateless verification of v2 signed tokens (zero DB roundtrips). */
+export function getVerifiedUserIdFromReq(req: NextRequest): string | null {
+  for (const token of extractTokensFromReq(req)) {
+    const uid = parseSignedToken(token)
+    if (uid) return uid
+  }
+  return null
+}
+
+async function withDbRetry<T>(fn: () => Promise<T>): Promise<T | null> {
+  try {
+    return await fn()
+  } catch {
+    await new Promise((r) => setTimeout(r, 200))
+    try {
+      return await fn()
+    } catch {
+      return null
+    }
+  }
+}
+
 export async function getUserFromReq(req: NextRequest) {
-  // token via cookie or Authorization header
-  let token = req.cookies.get('rb_session')?.value || ''
-  if (!token) {
-    const auth = req.headers.get('authorization') || ''
-    if (auth.startsWith('Bearer ')) token = auth.slice(7)
-  }
-  if (!token) return null
+  const tokens = extractTokensFromReq(req)
+  if (tokens.length === 0) return null
 
-  // v2 signed tokens verify with ZERO database writes — serverless safe
-  const uid = parseSignedToken(token)
-  if (uid) {
-    const u = await db.user.findUnique({ where: { id: uid } }).catch(() => null)
-    if (!u) return null
-    const lower = u.username.toLowerCase()
-    if ((lower === 'nexico8225' || lower === 'neixco8225') && u.role !== 'admin') {
-      u.role = 'admin'
-      db.user.update({ where: { id: u.id }, data: { role: 'admin' } }).catch(() => {})
+  for (const token of tokens) {
+    // v2 signed tokens verify with ZERO database writes — serverless safe
+    const uid = parseSignedToken(token)
+    if (uid) {
+      const u = await withDbRetry(() => db.user.findUnique({ where: { id: uid } }))
+      if (!u) continue
+      const lower = u.username.toLowerCase()
+      if ((lower === 'nexico8225' || lower === 'neixco8225') && u.role !== 'admin') {
+        u.role = 'admin'
+        db.user.update({ where: { id: u.id }, data: { role: 'admin' } }).catch(() => {})
+      }
+      return await ensureUserSeq(u)
     }
-    return await ensureUserSeq(u)
-  }
 
-  // legacy random tokens -> Session table (still works on a real host)
-  const session = await db.session
-    .findUnique({
-      where: { token },
-      include: { user: true },
-    })
-    .catch(() => null)
-  if (session?.user) {
-    const u = session.user
-    const lower = u.username.toLowerCase()
-    if ((lower === 'nexico8225' || lower === 'neixco8225') && u.role !== 'admin') {
-      u.role = 'admin'
-      db.user.update({ where: { id: u.id }, data: { role: 'admin' } }).catch(() => {})
+    // legacy random tokens -> Session table (still works on a real host)
+    const session = await withDbRetry(() =>
+      db.session.findUnique({
+        where: { token },
+        include: { user: true },
+      })
+    )
+    if (session?.user) {
+      const u = session.user
+      const lower = u.username.toLowerCase()
+      if ((lower === 'nexico8225' || lower === 'neixco8225') && u.role !== 'admin') {
+        u.role = 'admin'
+        db.user.update({ where: { id: u.id }, data: { role: 'admin' } }).catch(() => {})
+      }
+      return await ensureUserSeq(u)
     }
-    return await ensureUserSeq(u)
   }
   return null
 }
