@@ -184,7 +184,7 @@ export function RbxStoreView() {
 
       {bank === 'stripe' && mode === 'live' && (
         <div className="rb-box" style={{ padding: '12px 16px', marginBottom: 12, borderLeft: '3px solid #2f7bc0', fontSize: 12, color: '#24425f' }}>
-          <strong>International card offer:</strong> Cards issued outside the US receive 20% extra Tix with a completed purchase. The bonus is based on the card issuer country verified by Stripe. Package prices below are in USD; your bank may convert the charge to your local currency and apply its own fees.
+          <strong>Regional Tix bonus:</strong> Cards issued in Pakistan receive 30% extra Tix; Australia receives 25%; other cards issued outside the US receive 20%. Stripe verifies the card country after payment. Prices below are in USD; your bank may convert the charge and apply its own fees.
         </div>
       )}
 
@@ -242,7 +242,7 @@ export function RbxStoreView() {
                   {tixFull(p.rbxAmount)} <span style={{ fontSize: 12 }}>Tix</span>
                 </div>
                 {bank === 'stripe' && mode === 'live' && (
-                  <div style={{ fontSize: 11, color: '#237044' }}>+{tixFull(Math.floor(p.rbxAmount * 0.2))} Tix with an eligible international card</div>
+                  <div style={{ fontSize: 11, color: '#237044' }}>Regional bonus: +20–30% Tix with an eligible card</div>
                 )}
                 <div style={{ fontSize: 11, color: '#7b8896' }}>{p.name}</div>
                 <div style={{ fontSize: 14, color: '#1c2733' }}>{usd(p.priceCents)} USD</div>

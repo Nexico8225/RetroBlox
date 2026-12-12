@@ -526,3 +526,6 @@ in-game rig uses its own procedural curves; the symptoms were site previews).
 
 2026-12-11 — Tix store: simplified checkout copy, labeled USD prices, and added a capped 20% Tix bonus for real Stripe card payments verified as non-US issuer cards in the webhook. Amount credited is recorded on Payment for refund reversal. No client or IP country choice affects eligibility.
 
+
+2026-12-11 — Regional Tix offer refined: Pakistan 30%, Australia 25%, other non-US cards 20%; issuer country verified by Stripe, no browser country selection, price remains USD. Bounded adjustment avoids using nominal currency rates as discounts.
+

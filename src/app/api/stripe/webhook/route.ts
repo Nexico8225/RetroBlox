@@ -3,6 +3,7 @@ import type Stripe from 'stripe'
 import { db } from '@/lib/db'
 import { getStripe, webhookSecret } from '@/lib/stripe'
 import { grantRbx, debitRbx } from '@/lib/rbx'
+import { regionalTixBonusRate } from '@/lib/regional-tix'
 
 /**
  * POST /api/stripe/webhook — THE authority for granting RBX.
@@ -143,7 +144,7 @@ async function handleCheckoutCompleted(stripe: Stripe, event: Stripe.Event) {
       const intent = await stripe.paymentIntents.retrieve(intentId, { expand: ['latest_charge'] })
       const charge = typeof intent.latest_charge === 'object' ? intent.latest_charge : null
       const issuerCountry = charge?.payment_method_details?.card?.country?.toUpperCase()
-      if (issuerCountry && issuerCountry !== 'US') regionalBonus = Math.floor(pkg.rbxAmount * 0.2)
+      regionalBonus = Math.floor(pkg.rbxAmount * regionalTixBonusRate(issuerCountry))
     } catch (error) {
       console.error(`[stripe-webhook] could not verify card country for ${session.id}:`, error)
       throw error // Stripe retries instead of silently omitting an eligible bonus.
