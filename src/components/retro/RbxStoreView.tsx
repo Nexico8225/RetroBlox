@@ -144,10 +144,9 @@ export function RbxStoreView() {
             style={{ width: 132, height: 'auto', filter: 'drop-shadow(0 6px 10px rgba(90,60,0,.35))', flexShrink: 0 }}
           />
           <div style={{ flex: 1, minWidth: 220 }}>
-            <div style={{ fontSize: 17, color: '#1c2733' }}>Top up your Tix — powered by Stripe Checkout</div>
+            <div style={{ fontSize: 17, color: '#1c2733' }}>Get Tix for your next game</div>
             <div style={{ fontSize: 11, color: '#5a6b7b', marginTop: 4 }}>
-              Pick a pile, hit Buy, and Stripe completes the purchase — your wallet fills up the moment the
-              bank hook confirms (usually seconds). Tix buy catalog items, limiteds and rare gear.
+              Choose a package below. Tix can be used in the catalog and trade market.
             </div>
           </div>
           <div
@@ -173,16 +172,21 @@ export function RbxStoreView() {
         </div>
         {bank === 'testbank' && (
           <div style={{ padding: '6px 14px 10px', fontSize: 10, color: '#2c6e31' }}>
-            <b style={{ fontWeight: 400 }}>Test Bank is active</b> — Stripe keys are not configured yet, so every purchase completes
-            instantly and costs you NOTHING: hit Buy and the Tix are yours. Add STRIPE_SECRET_KEY to switch to real Stripe Checkout.
+            Demo store: no real payment is charged.
           </div>
         )}
         {bank === 'stripe' && mode === 'test' && (
           <div style={{ padding: '6px 14px 10px', fontSize: 10, color: '#7a5a12' }}>
-            Test mode — checkout runs against Stripe&apos;s test bank with test card 4242 4242 4242 4242. No real money moves.
+            Test mode: no real payment is charged.
           </div>
         )}
       </div>
+
+      {bank === 'stripe' && mode === 'live' && (
+        <div className="rb-box" style={{ padding: '12px 16px', marginBottom: 12, borderLeft: '3px solid #2f7bc0', fontSize: 12, color: '#24425f' }}>
+          <strong>International card offer:</strong> Cards issued outside the US receive 20% extra Tix with a completed purchase. The bonus is based on the card issuer country verified by Stripe. Package prices below are in USD; your bank may convert the charge to your local currency and apply its own fees.
+        </div>
+      )}
 
       {error && <div className="rb-box" style={{ padding: 12, color: '#a81a13', fontSize: 12, marginBottom: 12 }}>{error}</div>}
 
@@ -237,15 +241,18 @@ export function RbxStoreView() {
                 <div style={{ fontSize: 21, fontFamily: 'monospace', fontWeight: 'bold', color: '#1c4e7c', lineHeight: 1.15 }}>
                   {tixFull(p.rbxAmount)} <span style={{ fontSize: 12 }}>Tix</span>
                 </div>
+                {bank === 'stripe' && mode === 'live' && (
+                  <div style={{ fontSize: 11, color: '#237044' }}>+{tixFull(Math.floor(p.rbxAmount * 0.2))} Tix with an eligible international card</div>
+                )}
                 <div style={{ fontSize: 11, color: '#7b8896' }}>{p.name}</div>
-                <div style={{ fontSize: 14, color: '#1c2733' }}>{usd(p.priceCents)}</div>
+                <div style={{ fontSize: 14, color: '#1c2733' }}>{usd(p.priceCents)} USD</div>
                 <button
                   className="rb-btn rb-btn-green"
                   style={{ fontSize: 11, width: '100%', marginTop: 'auto' }}
                   disabled={buying === p.id}
                   onClick={() => buy(p)}
                 >
-                  {buying === p.id ? 'Opening Stripe...' : 'Buy with Stripe'}
+                  {buying === p.id ? 'Opening checkout...' : bank === 'stripe' && mode === 'live' ? 'Buy Tix' : 'Try package'}
                 </button>
               </div>
             )
@@ -319,15 +326,11 @@ export function RbxStoreView() {
         </div>
       </div>
 
-      {/* how the money moves — honest words, no magic */}
+      {/* concise checkout explanation */}
       <div className="rb-box" style={{ marginBottom: 12 }}>
-        <div className="rb-panel-head"><span>How buying works</span></div>
+        <div className="rb-panel-head"><span>Checkout</span></div>
         <div style={{ padding: 12, fontSize: 11, color: '#41586c', lineHeight: 1.7 }}>
-          1. You hit Buy and RetroBlox asks Stripe (on the server) for a checkout page with that package&apos;s real price.<br />
-          2. You pay on Stripe&apos;s page and come back here.<br />
-          3. Stripe privately tells our server the payment went through — that webhook is the only thing that adds Tix,
-          and it can never double-credit, even if Stripe retries.<br />
-          4. The success page just watches your balance until it lands.
+          Stripe handles payment. Tix appear in your wallet after payment is confirmed. Your card provider may charge a currency conversion fee.
         </div>
       </div>
 

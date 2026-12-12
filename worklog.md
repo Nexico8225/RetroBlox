@@ -523,3 +523,6 @@ in-game rig uses its own procedural curves; the symptoms were site previews).
 2026-12-11 — Made game discovery visible to signed-in members and on Games, with a real game preview, creator link and path to its play page. Clarified player download copy.
 
 2026-12-11 — Simplified Home to one Game Spotlight, removed played/downloaded rails and All Games grid, removed competing hero buttons; added real description and setup expectations. Square game cards prefer icons.
+
+2026-12-11 — Tix store: simplified checkout copy, labeled USD prices, and added a capped 20% Tix bonus for real Stripe card payments verified as non-US issuer cards in the webhook. Amount credited is recorded on Payment for refund reversal. No client or IP country choice affects eligibility.
+

@@ -135,19 +135,35 @@ async function handleCheckoutCompleted(stripe: Stripe, event: Stripe.Event) {
     return
   }
 
+  // Use the card issuer country from Stripe, never a browser or IP country.
+  // A modest bonus keeps the offer bounded and does not change the charge.
+  let regionalBonus = 0
+  if (intentId) {
+    try {
+      const intent = await stripe.paymentIntents.retrieve(intentId, { expand: ['latest_charge'] })
+      const charge = typeof intent.latest_charge === 'object' ? intent.latest_charge : null
+      const issuerCountry = charge?.payment_method_details?.card?.country?.toUpperCase()
+      if (issuerCountry && issuerCountry !== 'US') regionalBonus = Math.floor(pkg.rbxAmount * 0.2)
+    } catch (error) {
+      console.error(`[stripe-webhook] could not verify card country for ${session.id}:`, error)
+      throw error // Stripe retries instead of silently omitting an eligible bonus.
+    }
+  }
+  const creditedAmount = pkg.rbxAmount + regionalBonus
+
   // THE grant — idempotent by ledger stripeEventId (unique). Retries land in
   // the duplicate branch and change nothing.
   const res = await grantRbx({
     userId,
-    amount: pkg.rbxAmount,
+    amount: creditedAmount,
     type: 'purchase',
-    note: `Bought ${pkg.name} ($${((session.amount_total ?? pkg.priceCents) / 100).toFixed(2)})`,
+    note: `Bought ${pkg.name} ($${((session.amount_total ?? pkg.priceCents) / 100).toFixed(2)})${regionalBonus ? ` + ${regionalBonus} international bonus Tix` : ''}`,
     packageId: pkg.id,
     stripeEventId: event.id,
     stripePaymentIntentId: intentId || undefined,
   })
   if (res.duplicate) return
-  await db.payment.update({ where: { id: payment.id }, data: { rbxCredited: pkg.rbxAmount } })
+  await db.payment.update({ where: { id: payment.id }, data: { rbxCredited: creditedAmount } })
 }
 
 /* ---------------- refunds (full + partial, replay-safe) ---------------- */
