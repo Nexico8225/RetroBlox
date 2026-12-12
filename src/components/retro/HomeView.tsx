@@ -40,7 +40,7 @@ export interface SuggestedUser extends RetroUser {
 /* ---------------- Game Card (grids) ---------------- */
 
 export function GameCard({ game }: { game: GameSummary }) {
-  const cover = game.iconUrl || game.thumbnailUrl
+  const cover = game.thumbnailUrl || game.iconUrl
   return (
     <Link
       href={`/games/${game.id}`}
@@ -70,8 +70,8 @@ export function GameCard({ game }: { game: GameSummary }) {
       }}
       aria-label={`Open ${game.name}`}
     >
-      <div style={{ position: 'relative', width: '100%', aspectRatio: '16/9', overflow: 'hidden', background: '#dde5ec', border: '1px solid #c3cdd7' }}>
-        <GameCover src={cover} fallbackSrc={game.thumbnailUrl} name={game.name} />
+      <div style={{ position: 'relative', width: '100%', aspectRatio: game.thumbnailUrl ? '16/9' : '1/1', overflow: 'hidden', background: '#dde5ec', border: '1px solid #c3cdd7' }}>
+        <GameCover src={cover} fallbackSrc={game.iconUrl} name={game.name} fit={game.thumbnailUrl ? 'cover' : 'contain'} />
         <span
           style={{
             position: 'absolute',
@@ -128,7 +128,7 @@ export function GameCard({ game }: { game: GameSummary }) {
   )
 }
 
-function GameCover({ src, fallbackSrc, name }: { src?: string | null; fallbackSrc?: string | null; name: string }) {
+function GameCover({ src, fallbackSrc, name, fit = 'cover' }: { src?: string | null; fallbackSrc?: string | null; name: string; fit?: 'cover' | 'contain' }) {
   const [err, setErr] = useState(false)
   const fallback = `data:image/svg+xml;utf8,${encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="236"><rect width="420" height="236" fill="#5DA9E9"/><rect x="0" y="176" width="420" height="60" fill="#4E9A4E"/><rect x="60" y="96" width="70" height="80" fill="#A0522D"/><rect x="240" y="66" width="80" height="110" fill="#8D6E63"/><text x="210" y="130" text-anchor="middle" font-family="Verdana" font-size="26" fill="#fff">${name.slice(0, 16).replace(/[<>&]/g, '')}</text></svg>`
@@ -138,7 +138,7 @@ function GameCover({ src, fallbackSrc, name }: { src?: string | null; fallbackSr
       src={err || !src ? (fallbackSrc && fallbackSrc !== src ? fallbackSrc : fallback) : src}
       alt={name}
       onError={(e) => { if (err) e.currentTarget.src = fallback; else setErr(true) }}
-      style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+      style={{ width: '100%', height: '100%', objectFit: fit, display: 'block' }}
     />
   )
 }
