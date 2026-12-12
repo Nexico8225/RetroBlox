@@ -110,7 +110,7 @@ export async function grantRbx(opts: GrantOpts): Promise<GrantResult> {
 export interface DebitOpts {
   userId: string
   amount: number // > 0
-  type: 'spend' | 'reversal'
+  type: 'spend' | 'reversal' | 'refund'
   note?: string
   packageId?: string
   stripeEventId?: string
