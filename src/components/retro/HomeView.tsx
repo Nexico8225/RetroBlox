@@ -389,7 +389,7 @@ export function HomeView() {
     } finally {
       setLoading(false)
     }
-  }, [user])
+  }, [user?.id])
 
   useEffect(() => {
     load()
@@ -433,7 +433,7 @@ export function HomeView() {
           <div style={{ fontSize: 12, color: 'var(--rb-text-dim)', marginTop: 4 }}>{user ? hero.subtitle : 'Discover games and create your own blocky worlds.'}</div>
         </div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          {!user ? <><Link className="rb-btn rb-btn-green" href="/games">Explore Games</Link><Link className="rb-btn" href="/sdk">Create a Game</Link></> : hero.ctas.map(
+          {<><Link className="rb-btn rb-btn-green" href="/games">Explore Games</Link><Link className="rb-btn" href="/sdk">Create a Game</Link></>}{user && hero.ctas.map(
             (c, i) =>
               c.show &&
               c.label && (
@@ -451,19 +451,7 @@ export function HomeView() {
       </section>
       )}
 
-      {!user && games.length > 0 && (
-        <section className="rb-box" style={{ marginBottom: 12, padding: 14 }}>
-          <div className="rb-panel-head"><span>Featured Game</span></div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, paddingTop: 12 }}>
-            <div style={{ width: 260, maxWidth: '100%' }}><GameCard game={games[0]} /></div>
-            <div style={{ alignSelf: 'center' }}>
-              <h2 style={{ margin: '0 0 8px', fontSize: 20 }}>{games[0].name}</h2>
-              <p style={{ color: 'var(--rb-text-dim)', fontSize: 12 }}>Created by {games[0].creator.username}</p>
-              <Link className="rb-btn rb-btn-green" href={`/games/${games[0].id}`}>View Game</Link>
-            </div>
-          </div>
-        </section>
-      )}
+      {games.length > 0 && <FeaturedGame game={games[0]} />}
 
       {/* Friends strip (members only — guests have no friends list yet) */}
       {user && (
@@ -578,7 +566,7 @@ export function HomeView() {
         <div style={{ flex: 1, minWidth: 220 }}>
           <div style={{ fontSize: 12, fontWeight: 'bold', color: '#14202c' }}>Play RetroBlox on your PC</div>
           <div style={{ fontSize: 11, color: '#5a6b7b' }}>
-            Free desktop player for Windows / Mac / Linux — walk, jump and build in every game on here.
+            Download the player and see the setup guide before joining a game.
           </div>
         </div>
         <a className="rb-btn rb-btn-green" href={`/download?u=${encodeURIComponent('/godot/retroblox-godot-player.zip?v=2.1')}&n=retroblox-godot-player.zip`} target="_blank" rel="noreferrer" style={{ textDecoration: 'none', padding: '8px 16px', fontSize: 12 }}>
@@ -636,6 +624,27 @@ export function HomeView() {
       {/* community pulse */}
       <CommunityPulse />
     </div>
+  )
+}
+
+/** Highlights a real game returned by the current listing. */
+function FeaturedGame({ game, label = 'Recently Added' }: { game: GameSummary; label?: string }) {
+  return (
+    <section className="rb-box" style={{ marginBottom: 12, overflow: 'hidden' }}>
+      <div className="rb-panel-head"><span>{label}</span></div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 18, padding: 14, alignItems: 'center' }}>
+        <Link href={`/games/${game.id}`} style={{ display: 'block', width: 280, maxWidth: '100%', aspectRatio: '16/9', overflow: 'hidden', border: '1px solid #a8b6c2' }} aria-label={`View ${game.name}`}>
+          <GameCover src={game.thumbnailUrl || game.iconUrl} fallbackSrc={game.iconUrl} name={game.name} />
+        </Link>
+        <div style={{ flex: '1 1 200px' }}>
+          <div style={{ fontSize: 12, color: '#5a6b7b', marginBottom: 4 }}>{game.genre} · {game.engine}</div>
+          <h2 style={{ margin: '0 0 6px', fontSize: 22, color: '#183d5b' }}>{game.name}</h2>
+          <p style={{ margin: '0 0 14px', color: '#5a6b7b', fontSize: 12 }}>Created by <Link href={`/users/${game.creator.id}`} className="rb-link">{game.creator.username}</Link></p>
+          <Link className="rb-btn rb-btn-green" href={`/games/${game.id}`}>View Game &amp; Play</Link>
+          <Link className="rb-link" href="/games" style={{ marginLeft: 12, fontSize: 12 }}>Browse all games</Link>
+        </div>
+      </div>
+    </section>
   )
 }
 
@@ -707,6 +716,8 @@ export function GamesView({ q, genre, sort }: { q: string; genre: string; sort: 
                 : 'Every game published on RetroBlox — sorted by rating, downloads or date.'}
         </div>
       </div>
+
+      {!loading && !q && genre === 'All Genres' && games.length > 0 && <FeaturedGame game={games[0]} label="Discover a Game" />}
 
       <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start', flexWrap: 'wrap' }}>
         {/* genre filter */}

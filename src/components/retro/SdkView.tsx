@@ -24,6 +24,17 @@ export function SdkView() {
 
   return (
     <div style={{ maxWidth: 780, margin: '20px auto 60px', padding: '0 16px' }}>
+      <section className="rb-box" style={{ padding: '18px 22px', marginBottom: 16 }}>
+        <h2 style={{ margin: '0 0 8px', color: '#183d5b', fontSize: 20 }}>Make a game for RetroBlox</h2>
+        <p style={{ fontSize: 13, lineHeight: 1.5, color: '#5a6b7b' }}>Build your game with the Godot SDK, then publish it to give players a game page to discover and play.</p>
+        <ol style={{ paddingLeft: 20, fontSize: 12, lineHeight: 1.8, color: '#24425f' }}>
+          <li>Download the SDK below and build your game.</li>
+          <li>Sign in and open Create a Game to upload it and add a description and images.</li>
+          <li>Share your game page with players.</li>
+        </ol>
+        <Link className="rb-btn rb-btn-green" href="/create">Create a Game</Link>{' '}
+        <Link className="rb-link" href="/games">See published games</Link>
+      </section>
       {/* Main Studio & SDK Container */}
       <div
         className="rb-box"
