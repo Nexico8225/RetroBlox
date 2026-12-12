@@ -137,6 +137,7 @@ export async function GET(req: NextRequest) {
 }
 
 function mapGameLite(g: {
+  description: string
   id: string
   seqId: number | null
   name: string
@@ -160,6 +161,7 @@ function mapGameLite(g: {
     id: g.id,
     seqId: g.seqId,
     name: g.name,
+    description: g.description,
     genre: g.genre,
     subgenre: g.subgenre,
     engine: g.engine,

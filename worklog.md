@@ -521,3 +521,5 @@ in-game rig uses its own procedural curves; the symptoms were site previews).
 2026-12-11 — Homepage discovery: separated guest game loading from friend APIs, prefer game icons with thumbnail fallback, added a featured game and guest links to games and creator SDK.
 
 2026-12-11 — Made game discovery visible to signed-in members and on Games, with a real game preview, creator link and path to its play page. Clarified player download copy.
+
+2026-12-11 — Simplified Home to one Game Spotlight, removed played/downloaded rails and All Games grid, removed competing hero buttons; added real description and setup expectations. Square game cards prefer icons.

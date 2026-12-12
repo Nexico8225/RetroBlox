@@ -29,6 +29,7 @@ export interface GameSummary {
   rating: number | null
   commentCount: number
   favoriteCount: number
+  description?: string
   extra?: string
 }
 
@@ -40,7 +41,7 @@ export interface SuggestedUser extends RetroUser {
 /* ---------------- Game Card (grids) ---------------- */
 
 export function GameCard({ game }: { game: GameSummary }) {
-  const cover = game.thumbnailUrl || game.iconUrl
+  const cover = game.iconUrl || game.thumbnailUrl
   return (
     <Link
       href={`/games/${game.id}`}
@@ -71,7 +72,7 @@ export function GameCard({ game }: { game: GameSummary }) {
       aria-label={`Open ${game.name}`}
     >
       <div style={{ position: 'relative', width: '100%', aspectRatio: '1/1', overflow: 'hidden', background: '#dde5ec', border: '1px solid #c3cdd7' }}>
-        <GameCover src={cover} fallbackSrc={game.iconUrl} name={game.name} fit="cover" />
+        <GameCover src={cover} fallbackSrc={game.thumbnailUrl} name={game.name} fit="cover" />
         <span
           style={{
             position: 'absolute',
@@ -266,46 +267,6 @@ function LatestVideosStrip() {
   )
 }
 
-/* ---------------- Your library: played + downloaded rails ---------------- */
-
-function YourGamesRails({ list, title, blurb }: { list: 'played' | 'downloaded'; title: string; blurb: string }) {
-  const { user } = useRetro()
-  const [games, setGames] = useState<GameSummary[] | null>(null)
-
-  useEffect(() => {
-    if (!user) return
-    api<{ games: GameSummary[] }>(`/api/games?list=${list}&limit=12`)
-      .then((r) => setGames(r.games))
-      .catch(() => setGames([]))
-  }, [user, list])
-
-  if (!user || !games || games.length === 0) return null
-
-  return (
-    <section className="rb-box" style={{ marginTop: 12 }}>
-      <div className="rb-panel-head">
-        <span>{title}</span>
-        <Link className="rb-link" style={{ fontSize: 11 }} href="/games">
-          Browse &rarr;
-        </Link>
-      </div>
-      <div style={{ padding: '8px 12px', fontSize: 10, color: '#7b8896', borderBottom: '1px solid #eef2f6' }}>{blurb}</div>
-      <div
-        style={{
-          padding: 12,
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))',
-          gap: 10,
-        }}
-      >
-        {games.map((g) => (
-          <GameCard key={g.id} game={g} />
-        ))}
-      </div>
-    </section>
-  )
-}
-
 /* ---------------- Community pulse (latest from forums) ---------------- */
 function CommunityPulse() {
   const [labs, setLabs] = useState<{ id: string; title: string; board: string; author: { username: string }; createdAt: string }[]>([])
@@ -430,23 +391,11 @@ export function HomeView() {
               ? hero.memberTitle.replace(/\{name\}/g, user.username)
               : hero.guestTitle.replace(/\{name\}/g, '') || `Welcome to ${siteName}`}
           </div>
-          <div style={{ fontSize: 12, color: 'var(--rb-text-dim)', marginTop: 4 }}>{user ? hero.subtitle : 'Discover games and create your own blocky worlds.'}</div>
+          <div style={{ fontSize: 12, color: 'var(--rb-text-dim)', marginTop: 4 }}>{'Play and make blocky games on RetroBlox.'}</div>
         </div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          {<><Link className="rb-btn rb-btn-green" href="/games">Explore Games</Link><Link className="rb-btn" href="/sdk">Create a Game</Link></>}{user && hero.ctas.map(
-            (c, i) =>
-              c.show &&
-              c.label && (
-                <Link
-                  key={`${c.href}-${i}`}
-                  className={`rb-btn ${i === 0 ? 'rb-btn-red' : i === 1 ? 'rb-btn-green' : ''}`}
-                  href={c.href || '/games'}
-                  style={{ textDecoration: 'none', fontSize: 11, padding: '6px 14px' }}
-                >
-                  {c.label}
-                </Link>
-              )
-          )}
+          <Link className="rb-btn rb-btn-green" href="/games">Explore Games</Link>
+          <Link className="rb-link" href="/sdk" style={{ fontSize: 12 }}>Create a Game</Link>
         </div>
       </section>
       )}
@@ -554,12 +503,6 @@ export function HomeView() {
       {/* Similar players */}
       {!loading && suggested.length > 0 && <SuggestedStrip users={suggested} title="People You May Know" />}
 
-      {/* Your library — plays and downloads are tracked separately */}
-      <YourGamesRails list="played" title="Games You've Played" blurb="Every game you hit Play now on — your personal play history."
-      />
-      <YourGamesRails list="downloaded" title="Your Downloaded Games" blurb="Games sitting on your device — re-download them any time."
-      />
-
       {/* Get the game — the free desktop player */}
       <section className="rb-box" style={{ padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
         <div style={{ fontSize: 22 }} aria-hidden="true"></div>
@@ -575,49 +518,6 @@ export function HomeView() {
         <Link className="rb-link" href="/sdk" style={{ fontSize: 11 }}>How to run it</Link>
       </section>
 
-      {/* Games */}
-      <section className="rb-box">
-        <div className="rb-panel-head">
-          <span>All Games</span>
-          <Link className="rb-link" style={{ fontSize: 11 }} href="/games">
-            Browse &rarr;
-          </Link>
-        </div>
-        <div
-          style={{
-            padding: 12,
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))',
-            gap: 10,
-          }}
-        >
-          {loading
-            ? Array.from({ length: 10 }).map((_, i) => (
-                <div key={i} className="rb-box" style={{ height: 150, background: '#f0f4f8' }} />
-              ))
-            : games.map((g) => <GameCard key={g.id} game={g} />)}
-        </div>
-        {!loading && games.length === 0 && (
-          <div style={{ padding: '26px 20px', textAlign: 'center', color: '#5a6b7b' }}>
-            <div style={{ fontSize: 15, marginBottom: 6 }}>No games yet</div>
-            <div style={{ fontSize: 11, marginBottom: 12 }}>
-              {user
-                ? 'RetroBlox just launched — be the very first to publish a game!'
-                : 'RetroBlox just launched — no games have been published yet. Grab a username before someone else does!'}
-            </div>
-            {user ? (
-              <Link className="rb-btn rb-btn-red" href="/create" style={{ display: 'inline-block', textDecoration: 'none', padding: '8px 18px' }}>
-                Create the first game
-              </Link>
-            ) : (
-              <Link className="rb-btn rb-btn-blue" href="/signup" style={{ display: 'inline-block', textDecoration: 'none', padding: '8px 18px' }}>
-                Sign Up to publish
-              </Link>
-            )}
-          </div>
-        )}
-      </section>
-
       {/* latest videos */}
       <LatestVideosStrip />
 
@@ -628,18 +528,20 @@ export function HomeView() {
 }
 
 /** Highlights a real game returned by the current listing. */
-function FeaturedGame({ game, label = 'Recently Added' }: { game: GameSummary; label?: string }) {
+function FeaturedGame({ game, label = 'Game Spotlight' }: { game: GameSummary; label?: string }) {
   return (
     <section className="rb-box" style={{ marginBottom: 12, overflow: 'hidden' }}>
       <div className="rb-panel-head"><span>{label}</span></div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 18, padding: 14, alignItems: 'center' }}>
         <Link href={`/games/${game.id}`} style={{ display: 'block', width: 280, maxWidth: '100%', aspectRatio: '1/1', overflow: 'hidden', border: '1px solid #a8b6c2' }} aria-label={`View ${game.name}`}>
-          <GameCover src={game.thumbnailUrl || game.iconUrl} fallbackSrc={game.iconUrl} name={game.name} />
+          <GameCover src={game.iconUrl || game.thumbnailUrl} fallbackSrc={game.thumbnailUrl} name={game.name} />
         </Link>
         <div style={{ flex: '1 1 200px' }}>
           <div style={{ fontSize: 12, color: '#5a6b7b', marginBottom: 4 }}>{game.genre} · {game.engine}</div>
           <h2 style={{ margin: '0 0 6px', fontSize: 22, color: '#183d5b' }}>{game.name}</h2>
           <p style={{ margin: '0 0 14px', color: '#5a6b7b', fontSize: 12 }}>Created by <Link href={`/users/${game.creator.id}`} className="rb-link">{game.creator.username}</Link></p>
+          {game.description && <p style={{ fontSize: 13, lineHeight: 1.6, color: '#24425f', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{game.description}</p>}
+          <p style={{ fontSize: 11, color: '#5a6b7b' }}>{game.engine === 'Web' ? 'Browser game — no download required.' : 'Desktop game — see the game page for download and setup options.'}</p>
           <Link className="rb-btn rb-btn-green" href={`/games/${game.id}`}>View Game &amp; Play</Link>
           <Link className="rb-link" href="/games" style={{ marginLeft: 12, fontSize: 12 }}>Browse all games</Link>
         </div>
