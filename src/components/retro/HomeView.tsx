@@ -70,8 +70,8 @@ export function GameCard({ game }: { game: GameSummary }) {
       }}
       aria-label={`Open ${game.name}`}
     >
-      <div style={{ position: 'relative', width: '100%', aspectRatio: game.thumbnailUrl ? '16/9' : '1/1', overflow: 'hidden', background: '#dde5ec', border: '1px solid #c3cdd7' }}>
-        <GameCover src={cover} fallbackSrc={game.iconUrl} name={game.name} fit={game.thumbnailUrl ? 'cover' : 'contain'} />
+      <div style={{ position: 'relative', width: '100%', aspectRatio: '1/1', overflow: 'hidden', background: '#dde5ec', border: '1px solid #c3cdd7' }}>
+        <GameCover src={cover} fallbackSrc={game.iconUrl} name={game.name} fit="cover" />
         <span
           style={{
             position: 'absolute',
@@ -633,7 +633,7 @@ function FeaturedGame({ game, label = 'Recently Added' }: { game: GameSummary; l
     <section className="rb-box" style={{ marginBottom: 12, overflow: 'hidden' }}>
       <div className="rb-panel-head"><span>{label}</span></div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 18, padding: 14, alignItems: 'center' }}>
-        <Link href={`/games/${game.id}`} style={{ display: 'block', width: 280, maxWidth: '100%', aspectRatio: '16/9', overflow: 'hidden', border: '1px solid #a8b6c2' }} aria-label={`View ${game.name}`}>
+        <Link href={`/games/${game.id}`} style={{ display: 'block', width: 280, maxWidth: '100%', aspectRatio: '1/1', overflow: 'hidden', border: '1px solid #a8b6c2' }} aria-label={`View ${game.name}`}>
           <GameCover src={game.thumbnailUrl || game.iconUrl} fallbackSrc={game.iconUrl} name={game.name} />
         </Link>
         <div style={{ flex: '1 1 200px' }}>
