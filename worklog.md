@@ -516,3 +516,6 @@ Root causes found in the site 3D preview (Player3DView):
 
 Verified: eslint clean, next build green. No Godot/zip changes needed (the
 in-game rig uses its own procedural curves; the symptoms were site previews).
+
+
+2026-12-11 — Homepage discovery: separated guest game loading from friend APIs, prefer game icons with thumbnail fallback, added a featured game and guest links to games and creator SDK.

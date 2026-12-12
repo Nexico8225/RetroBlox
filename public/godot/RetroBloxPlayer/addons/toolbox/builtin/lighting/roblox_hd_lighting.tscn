@@ -14,21 +14,19 @@ sky_material = SubResource("ProceduralSkyMaterial_hd")
 [sub_resource type="Environment" id="Environment_hd"]
 background_mode = 2
 sky = SubResource("Sky_hd")
-ambient_light_source = 3
-ambient_light_color = Color(0.84, 0.88, 0.95, 1)
-ambient_light_sky_contribution = 0.32
-ambient_light_energy = 0.32
-tonemap_mode = 3
+ambient_light_source = 2
+ambient_light_color = Color(0.88, 0.92, 0.97, 1)
+ambient_light_sky_contribution = 0.5
+ambient_light_energy = 0.68
+tonemap_mode = 2
 tonemap_exposure = 1.0
-tonemap_white = 1.35
-ssao_enabled = true
-ssao_radius = 1.0
-ssao_intensity = 1.2
-fog_enabled = true
-fog_light_color = Color(0.82, 0.92, 0.99, 1)
-fog_sun_scatter = 0.18
-fog_density = 0.0001
-fog_sky_affect = 0.05
+tonemap_white = 1.6
+ssao_enabled = false
+adjustment_enabled = true
+adjustment_brightness = 1.02
+adjustment_contrast = 1.02
+adjustment_saturation = 1.06
+fog_enabled = false
 
 [node name="LightingSetup" type="Node3D"]
 
@@ -37,20 +35,20 @@ environment = SubResource("Environment_hd")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 transform = Transform3D(0.819152, 0.383022, -0.426786, 0, 0.743145, 0.669131, 0.573576, -0.548121, 0.608745, 0, 60, 0)
-light_color = Color(1, 0.95, 0.86, 1)
-light_energy = 0.9
-light_specular = 0.4
+light_color = Color(1, 0.98, 0.94, 1)
+light_energy = 0.88
+light_specular = 0.3
 shadow_enabled = true
-shadow_bias = 0.015
-shadow_normal_bias = 1.1
-shadow_opacity = 0.65
-shadow_blur = 0.35
-directional_shadow_mode = 2
-directional_shadow_blend_splits = true
-directional_shadow_max_distance = 260.0
+shadow_bias = 0.03
+shadow_normal_bias = 1.4
+shadow_opacity = 0.36
+shadow_blur = 0.15
+directional_shadow_mode = 0
+directional_shadow_blend_splits = false
+directional_shadow_max_distance = 220.0
 
 [node name="SkyFillLight" type="DirectionalLight3D" parent="."]
 transform = Transform3D(-0.819152, -0.353553, 0.451877, 0, 0.788011, 0.615661, -0.573576, 0.504312, -0.645501, 0, 45, 0)
-light_color = Color(0.68, 0.82, 0.98, 1)
-light_energy = 0.22
-light_specular = 0.06
+light_color = Color(0.95, 0.97, 1, 1)
+light_energy = 0.24
+light_specular = 0.0

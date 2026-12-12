@@ -40,7 +40,7 @@ export interface SuggestedUser extends RetroUser {
 /* ---------------- Game Card (grids) ---------------- */
 
 export function GameCard({ game }: { game: GameSummary }) {
-  const cover = game.thumbnailUrl || game.iconUrl
+  const cover = game.iconUrl || game.thumbnailUrl
   return (
     <Link
       href={`/games/${game.id}`}
@@ -71,7 +71,7 @@ export function GameCard({ game }: { game: GameSummary }) {
       aria-label={`Open ${game.name}`}
     >
       <div style={{ position: 'relative', width: '100%', aspectRatio: '16/9', overflow: 'hidden', background: '#dde5ec', border: '1px solid #c3cdd7' }}>
-        <GameCover src={cover} name={game.name} />
+        <GameCover src={cover} fallbackSrc={game.thumbnailUrl} name={game.name} />
         <span
           style={{
             position: 'absolute',
@@ -128,16 +128,16 @@ export function GameCard({ game }: { game: GameSummary }) {
   )
 }
 
-function GameCover({ src, name }: { src?: string | null; name: string }) {
+function GameCover({ src, fallbackSrc, name }: { src?: string | null; fallbackSrc?: string | null; name: string }) {
   const [err, setErr] = useState(false)
   const fallback = `data:image/svg+xml;utf8,${encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="236"><rect width="420" height="236" fill="#5DA9E9"/><rect x="0" y="176" width="420" height="60" fill="#4E9A4E"/><rect x="60" y="96" width="70" height="80" fill="#A0522D"/><rect x="240" y="66" width="80" height="110" fill="#8D6E63"/><text x="210" y="130" text-anchor="middle" font-family="Verdana" font-size="26" fill="#fff">${name.slice(0, 16).replace(/[<>&]/g, '')}</text></svg>`
   )}`
   return (
     <img
-      src={err || !src ? fallback : src}
+      src={err || !src ? (fallbackSrc && fallbackSrc !== src ? fallbackSrc : fallback) : src}
       alt={name}
-      onError={() => setErr(true)}
+      onError={(e) => { if (err) e.currentTarget.src = fallback; else setErr(true) }}
       style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
     />
   )
@@ -377,9 +377,9 @@ export function HomeView() {
     setLoading(true)
     try {
       const [f, g, s] = await Promise.all([
-        api<{ friends: RetroUser[] }>('/api/friends'),
+        user ? api<{ friends: RetroUser[] }>('/api/friends').catch(() => ({ friends: [] as RetroUser[] })) : Promise.resolve({ friends: [] as RetroUser[] }),
         api<{ games: GameSummary[] }>('/api/games?sort=recent&limit=15'),
-        api<{ suggested: SuggestedUser[] }>('/api/friends/suggested'),
+        user ? api<{ suggested: SuggestedUser[] }>('/api/friends/suggested').catch(() => ({ suggested: [] as SuggestedUser[] })) : Promise.resolve({ suggested: [] as SuggestedUser[] }),
       ])
       setFriends(f.friends)
       setGames(g.games)
@@ -389,7 +389,7 @@ export function HomeView() {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [user])
 
   useEffect(() => {
     load()
@@ -430,10 +430,10 @@ export function HomeView() {
               ? hero.memberTitle.replace(/\{name\}/g, user.username)
               : hero.guestTitle.replace(/\{name\}/g, '') || `Welcome to ${siteName}`}
           </div>
-          <div style={{ fontSize: 12, color: 'var(--rb-text-dim)', marginTop: 4 }}>{hero.subtitle}</div>
+          <div style={{ fontSize: 12, color: 'var(--rb-text-dim)', marginTop: 4 }}>{user ? hero.subtitle : 'Discover games and create your own blocky worlds.'}</div>
         </div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          {hero.ctas.map(
+          {!user ? <><Link className="rb-btn rb-btn-green" href="/games">Explore Games</Link><Link className="rb-btn" href="/sdk">Create a Game</Link></> : hero.ctas.map(
             (c, i) =>
               c.show &&
               c.label && (
@@ -449,6 +449,20 @@ export function HomeView() {
           )}
         </div>
       </section>
+      )}
+
+      {!user && games.length > 0 && (
+        <section className="rb-box" style={{ marginBottom: 12, padding: 14 }}>
+          <div className="rb-panel-head"><span>Featured Game</span></div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, paddingTop: 12 }}>
+            <div style={{ width: 260, maxWidth: '100%' }}><GameCard game={games[0]} /></div>
+            <div style={{ alignSelf: 'center' }}>
+              <h2 style={{ margin: '0 0 8px', fontSize: 20 }}>{games[0].name}</h2>
+              <p style={{ color: 'var(--rb-text-dim)', fontSize: 12 }}>Created by {games[0].creator.username}</p>
+              <Link className="rb-btn rb-btn-green" href={`/games/${games[0].id}`}>View Game</Link>
+            </div>
+          </div>
+        </section>
       )}
 
       {/* Friends strip (members only — guests have no friends list yet) */}
