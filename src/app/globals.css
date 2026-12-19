@@ -2124,3 +2124,258 @@ input:-webkit-autofill:focus {
   -webkit-box-shadow: 0 0 0 1000px #ffffff inset;
   transition: background-color 9999s ease-out 0s;
 }
+
+/* ---------- game creator workspace ---------- */
+.rb-owner-tools {
+  margin-top: 18px;
+  overflow: hidden;
+  border-radius: 8px;
+  box-shadow: 0 5px 18px rgba(23, 59, 92, 0.09);
+}
+.rb-owner-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 24px;
+  color: #fff;
+  background: linear-gradient(115deg, #12395c, #176da7 68%, #298fc3);
+}
+.rb-owner-kicker {
+  color: #b9def4;
+  font: 600 10px 'Source Sans Pro', sans-serif;
+  letter-spacing: 1.1px;
+}
+.rb-owner-header h2 {
+  margin: 2px 0 1px;
+  color: #fff;
+  font-size: 22px;
+  line-height: 1.2;
+}
+.rb-owner-header p {
+  margin: 5px 0 0;
+  color: #d6e9f6;
+  font-size: 12px;
+}
+.rb-owner-content {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  background: #f2f6f9;
+}
+.rb-owner-section {
+  padding: 16px;
+  border: 1px solid #d6e0e8;
+  border-radius: 7px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(20, 50, 75, 0.035);
+}
+.rb-owner-section-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.rb-owner-section-heading > div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.rb-owner-step {
+  display: inline-grid;
+  width: 25px;
+  height: 25px;
+  place-items: center;
+  flex: 0 0 auto;
+  border-radius: 7px;
+  background: #eaf5fc;
+  color: #0878b8;
+  font-size: 10px;
+  font-weight: 600 !important;
+}
+.rb-owner-section-heading h3,
+.rb-owner-admin-row h3,
+.rb-owner-danger-row h3 {
+  margin: 0;
+  color: #173b5c;
+  font-size: 15px;
+}
+.rb-owner-section-heading > span,
+.rb-owner-form-footer > span {
+  color: #748392;
+  font-size: 11px;
+}
+.rb-owner-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px 16px;
+}
+.rb-owner-span-2 { grid-column: 1 / -1; }
+.rb-owner-field {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  color: #304a60;
+  font-size: 11px;
+}
+.rb-owner-field > span { font-weight: 600 !important; }
+.rb-owner-field small { color: #8492a0; font-size: 10px; text-align: right; }
+.rb-owner-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 1px solid #c4d0da;
+  border-radius: 5px;
+  outline: none;
+  background: #fff;
+  color: #1c2733;
+  font: 13px 'Source Sans Pro', sans-serif;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+.rb-owner-input:focus {
+  border-color: #238bc5;
+  box-shadow: 0 0 0 3px rgba(35, 139, 197, 0.13);
+}
+.rb-owner-textarea { min-height: 96px; resize: vertical; }
+.rb-owner-form-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 2px;
+}
+.rb-owner-tools-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.rb-owner-tool-card {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px 12px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #e0e7ed;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #fff, #fbfcfd);
+}
+.rb-owner-art-preview,
+.rb-owner-tool-icon {
+  display: grid;
+  width: 68px;
+  height: 68px;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid #d5e0e8;
+  border-radius: 6px;
+  background: linear-gradient(145deg, #edf4f8, #dce8f0);
+  color: #7890a2;
+  font-size: 10px;
+  letter-spacing: .5px;
+}
+.rb-owner-art-preview img { width: 100%; height: 100%; object-fit: cover; }
+.rb-owner-banner-preview { width: 104px; }
+.rb-owner-tool-card-wide { grid-template-columns: 104px minmax(0, 1fr); }
+.rb-owner-tool-icon { background: #eaf5fc; color: #0878b8; font-weight: 600 !important; }
+.rb-owner-tool-icon-muted { background: #f0f2f5; color: #667687; }
+.rb-owner-tool-copy { min-width: 0; }
+.rb-owner-tool-copy h4 { margin: 0 0 3px; color: #203e58; font-size: 13px; }
+.rb-owner-tool-copy p {
+  margin: 0;
+  overflow: hidden;
+  color: #788695;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rb-owner-file {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  grid-column: 1 / -1;
+  padding: 7px;
+  border: 1px dashed #c4d1dc;
+  border-radius: 5px;
+  background: #f8fafb;
+  color: #5e6f7e;
+  font-size: 11px;
+}
+.rb-owner-file::file-selector-button {
+  margin-right: 8px;
+  padding: 6px 9px;
+  border: 1px solid #b9cbd8;
+  border-radius: 4px;
+  background: #edf4f8;
+  color: #234a68;
+  font: 600 11px 'Source Sans Pro', sans-serif;
+}
+.rb-owner-action { grid-column: 1 / -1; justify-self: start; }
+.rb-owner-github-card {
+  display: grid;
+  gap: 14px;
+  margin-top: 12px;
+  padding: 14px;
+  border: 1px solid #cfe0eb;
+  border-radius: 6px;
+  background: linear-gradient(120deg, #f5faff, #fff 75%);
+}
+.rb-owner-github-heading {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.rb-owner-github-heading h4 { margin: 0 0 2px; color: #203e58; font-size: 13px; }
+.rb-owner-github-heading p { margin: 0; color: #788695; font-size: 10px; }
+.rb-owner-github-mark { border-radius: 50%; background: #172536; color: #fff; }
+.rb-owner-github-form {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(150px, 1fr);
+  gap: 12px;
+}
+.rb-owner-github-submit {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.rb-owner-github-submit > span { color: #788695; font-size: 10px; }
+.rb-owner-media-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+}
+.rb-owner-media-row > span { grid-column: 1 / -1; color: #8492a0; font-size: 10px; }
+.rb-owner-admin-row,
+.rb-owner-danger-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid #e0e7ed;
+  border-radius: 7px;
+  background: #fff;
+}
+.rb-owner-admin-row p,
+.rb-owner-danger-row p { margin: 3px 0 0; color: #788695; font-size: 11px; }
+.rb-owner-danger-row { border-color: #efd4d1; background: #fffafa; }
+.rb-owner-danger-row h3 { color: #8f2a23; }
+@media (max-width: 620px) {
+  .rb-owner-header { padding: 17px; }
+  .rb-owner-header h2 { font-size: 19px; }
+  .rb-owner-content { padding: 10px; }
+  .rb-owner-section { padding: 12px; }
+  .rb-owner-section-heading { display: grid; gap: 3px; }
+  .rb-owner-form-grid, .rb-owner-tools-grid { grid-template-columns: minmax(0, 1fr); }
+  .rb-owner-span-2 { grid-column: auto; }
+  .rb-owner-form-footer, .rb-owner-admin-row, .rb-owner-danger-row { align-items: stretch; flex-direction: column; }
+  .rb-owner-github-form { grid-template-columns: minmax(0, 1fr); }
+  .rb-owner-github-submit { grid-column: 1; align-items: stretch; flex-direction: column; }
+  .rb-owner-media-row { grid-template-columns: minmax(0, 1fr); }
+  .rb-owner-media-row .rb-owner-action { grid-column: 1; }
+}

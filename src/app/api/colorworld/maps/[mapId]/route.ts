@@ -7,6 +7,7 @@ import {
   isValidExt,
   loadColorWorldCatalog,
   loadColorWorldVotes,
+  parseUploadedScripts,
   sanitizeSpawn,
   saveColorWorldCatalog,
   saveColorWorldVotes,
@@ -76,8 +77,14 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ ma
     const filesToCleanup: string[] = []
 
     if (body.fileUploadId || body.fileB64) {
-      const rawExt = typeof body.ext === 'string' ? body.ext.trim().toLowerCase() : entry.ext || '.cwmap'
-      const ext = isValidExt(rawExt) ? rawExt : '.cwmap'
+      const rawExt = typeof body.ext === 'string' ? body.ext.trim().toLowerCase() : entry.ext || '.tscn'
+      if (!isValidExt(rawExt)) {
+        return NextResponse.json(
+          { ok: false, error: 'Unsupported map format. Upload .tscn, .scn, .glb, or .gltf files.' },
+          { status: 400, headers: COLORWORLD_CORS }
+        )
+      }
+      const ext = rawExt
       const newFile = await finalizeMapAssetUpload({
         uploadId: body.fileUploadId,
         b64: body.fileB64,
@@ -92,6 +99,16 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ ma
         entry.fileName = newFile.filename
         entry.ext = ext
       }
+    }
+
+    if (Array.isArray(body.scripts)) {
+      const nextScripts = await parseUploadedScripts(body.scripts, user.id)
+      if (Array.isArray(entry.scriptFiles)) {
+        for (const oldSf of entry.scriptFiles) {
+          if (oldSf?.fileId) filesToCleanup.push(oldSf.fileId)
+        }
+      }
+      entry.scriptFiles = nextScripts
     }
 
     if (body.updatePhotoUploadId || body.updatePhotoB64) {
@@ -195,6 +212,11 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ m
     if (Array.isArray(target.photoFileIds)) {
       for (const pid of target.photoFileIds) {
         await deleteStoredFileIfUnused(pid, catalog)
+      }
+    }
+    if (Array.isArray(target.scriptFiles)) {
+      for (const sf of target.scriptFiles) {
+        if (sf?.fileId) await deleteStoredFileIfUnused(sf.fileId, catalog)
       }
     }
 

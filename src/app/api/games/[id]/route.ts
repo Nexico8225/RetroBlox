@@ -141,13 +141,31 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const form = await req.formData()
   const data: Record<string, unknown> = { updatedAt: new Date() }
 
+  const name = form.get('name')
+  if (typeof name === 'string') {
+    const cleanName = name.trim()
+    if (cleanName.length < 3 || cleanName.length > 60) {
+      return NextResponse.json({ error: 'Game name must be 3-60 characters.' }, { status: 400 })
+    }
+    data.name = cleanName
+  }
+
   const description = form.get('description')
-  if (typeof description === 'string' && description.trim()) data.description = description.trim()
+  if (typeof description === 'string') {
+    if (description.length > 10_000) return NextResponse.json({ error: 'Description is too long (max 10,000 characters).' }, { status: 400 })
+    data.description = description.trim()
+  }
 
   const genre = form.get('genre')
   if (typeof genre === 'string' && genre) data.genre = genre
   const subgenre = form.get('subgenre')
   if (typeof subgenre === 'string') data.subgenre = subgenre.trim()
+
+  const maturity = form.get('maturity')
+  if (typeof maturity === 'string' && ['Minimal', 'Mild', 'Moderate'].includes(maturity)) {
+    data.maturity = maturity
+  }
+
 
   // the creator can switch engines (e.g. a Web prototype -> the
   // full Godot/SDK build) — validated so nothing weird lands in the DB

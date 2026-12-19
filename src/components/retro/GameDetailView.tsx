@@ -3,7 +3,7 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useRetro, api, fmtDate, fmtCount, timeAgo, DIRECT_UPLOAD_MAX, attachUpload, uploadChunkedFile, type RetroUser } from '@/lib/store'
+import { useRetro, api, fmtDate, fmtCount, timeAgo, DIRECT_UPLOAD_MAX, attachUpload, uploadChunkedFile, GENRES, type RetroUser } from '@/lib/store'
 import { FxToolbar, FxText } from '@/lib/textfx'
 import { Avatar, OnlineDot } from './Shell'
 import { GameSummary, ThumbIcon } from './HomeView'
@@ -110,10 +110,13 @@ export function GameDetailView({ id }: { id: string }) {
   const [mediaFile, setMediaFile] = useState<File | null>(null)
   const mediaInputRef = useRef<HTMLInputElement>(null)
   const [updating, setUpdating] = useState(false)
+  const [editForm, setEditForm] = useState({ name: '', description: '', genre: 'Adventure', subgenre: '', engine: 'Godot', maturity: 'Minimal' })
   const updateFileRef = useRef<HTMLInputElement>(null)
   const updateSrcRef = useRef<HTMLInputElement>(null)
   const iconInputRef = useRef<HTMLInputElement>(null)
   const thumbInputRef = useRef<HTMLInputElement>(null)
+  const [githubRepoUrl, setGithubRepoUrl] = useState('')
+  const [githubBranch, setGithubBranch] = useState('')
 
   /* 1-Click Launch Protocol state */
   const [launching, setLaunching] = useState(false)
@@ -127,6 +130,14 @@ export function GameDetailView({ id }: { id: string }) {
     try {
       const res = await api<{ game: GameDetail }>(`/api/games/${id}`)
       setGame(res.game)
+      setEditForm({
+        name: res.game.name,
+        description: res.game.description || '',
+        genre: res.game.genre || 'Adventure',
+        subgenre: res.game.subgenre || '',
+        engine: res.game.engine || 'Other',
+        maturity: res.game.maturity || 'Minimal',
+      })
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load game')
     } finally {
@@ -436,6 +447,48 @@ export function GameDetailView({ id }: { id: string }) {
   }
 
   /* ---- owner updates ---- */
+
+  async function saveGameDetails(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    if (!game || updating) return
+    setUpdating(true)
+    try {
+      const fd = new FormData()
+      Object.entries(editForm).forEach(([key, value]) => fd.append(key, value))
+      await api(`/api/games/${game.id}`, { method: 'PATCH', body: fd })
+      setToast('Game details saved.')
+      setTimeout(() => setToast(null), 2200)
+      await load()
+    } catch (e) {
+      setToast(e instanceof Error ? e.message : 'Could not save game details')
+      setTimeout(() => setToast(null), 2600)
+    } finally {
+      setUpdating(false)
+    }
+  }
+
+  async function importGitHubSource(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    if (!game || updating) return
+    setUpdating(true)
+    setToast('Importing the public GitHub repository…')
+    try {
+      await api(`/api/games/${game.id}/source/github`, {
+        method: 'POST',
+        body: JSON.stringify({ repoUrl: githubRepoUrl, branch: githubBranch }),
+      })
+      setGithubRepoUrl('')
+      setGithubBranch('')
+      setToast('GitHub source ZIP imported.')
+      setTimeout(() => setToast(null), 2600)
+      await load()
+    } catch (error) {
+      setToast(error instanceof Error ? error.message : 'GitHub import failed')
+      setTimeout(() => setToast(null), 3200)
+    } finally {
+      setUpdating(false)
+    }
+  }
 
   // re-skin the game page: swap the icon / thumbnail (owner only — the API
   // enforces it, the UI simply never shows the controls to anyone else)
@@ -1369,68 +1422,162 @@ export function GameDetailView({ id }: { id: string }) {
             </div>
           </div>
 
-          {/* owner tools (creators) / admin tools (admins can delete any game) */}
-          {(game.isOwner || isAdmin) && (
-            <div className="rb-box" style={{ marginTop: 12 }}>
-              <div className="rb-panel-head">
-                <span>{game.isOwner ? 'Owner Tools' : 'Admin Tools'}</span>
-                {!game.isOwner && <span className="rb-admin-badge">ADMIN</span>}
-              </div>
-              <div style={{ padding: 10, display: 'grid', gap: 8 }}>
-                {game.isOwner && (
-                  <>
-                    <div>
-                      <div style={{ font: '10px Verdana', color: '#24425f', marginBottom: 4 }}>Change the game icon (square, max 2MB):</div>
-                      <input ref={iconInputRef} type="file" accept="image/*" style={{ fontSize: 10, maxWidth: '100%' }} aria-label="New game icon" />
-                      <button className="rb-btn" style={{ marginTop: 5 }} disabled={updating} onClick={() => updateArt('icon')}>
-                        Update Icon
-                      </button>
-                    </div>
-                    <div>
-                      <div style={{ font: '10px Verdana', color: '#24425f', marginBottom: 4 }}>Change the thumbnail / banner (max 3MB):</div>
-                      <input ref={thumbInputRef} type="file" accept="image/*" style={{ fontSize: 10, maxWidth: '100%' }} aria-label="New game thumbnail" />
-                      <button className="rb-btn" style={{ marginTop: 5 }} disabled={updating} onClick={() => updateArt('thumbnail')}>
-                        Update Thumbnail
-                      </button>
-                    </div>
-                    <div>
-                      <div style={{ font: '10px Verdana', color: '#24425f', marginBottom: 4 }}>Replace game package / build (.rbxpkg, .zip):</div>
-                      <input ref={updateFileRef} type="file" accept=".rbxpkg,.zip,.pck,.exe,.retroplace,*" style={{ fontSize: 10, maxWidth: '100%' }} aria-label="New build or package file" />
-                      <button className="rb-btn" style={{ marginTop: 5 }} disabled={updating} onClick={() => updateGame(true, false)}>
-                        Upload New Package / Build
-                      </button>
-                    </div>
-                    <div>
-                      <div style={{ font: '10px Verdana', color: '#24425f', marginBottom: 4 }}>Attach / replace source code:</div>
-                      <input ref={updateSrcRef} type="file" style={{ fontSize: 10, maxWidth: '100%' }} aria-label="New source file" />
-                      <button className="rb-btn" style={{ marginTop: 5 }} disabled={updating} onClick={() => updateGame(false, true)}>
-                        Upload Source
-                      </button>
-                    </div>
-                    <div>
-                      <div style={{ font: '10px Verdana', color: '#24425f', marginBottom: 4 }}>Add trailer / screenshot to the gallery:</div>
-                      <input ref={mediaInputRef} type="file" accept="video/*,image/*" style={{ fontSize: 10, maxWidth: '100%' }} aria-label="Add game media" />
-                      <button className="rb-btn" style={{ marginTop: 5 }} disabled={updating} onClick={addMedia}>
-                        Add to Gallery
-                      </button>
-                      <div style={{ fontSize: 9, color: '#7b8896', marginTop: 3 }}>Videos up to 100MB — like Steam media.</div>
-                    </div>
-                    <div style={{ fontSize: 9, color: '#7b8896' }}>Updating files refreshes the &quot;Updated&quot; date.</div>
-                  </>
-                )}
-                {isAdmin && (
-                  <button className="rb-btn" onClick={toggleGem} type="button" style={{ justifySelf: 'start', borderColor: '#d9c26a' }}>
-                    {game.gem ? ' Unmark Hidden Gem' : ' Mark as Hidden Gem'}
-                  </button>
-                )}
-                <button className="rb-btn rb-btn-red" onClick={deleteGame} style={{ justifySelf: 'start' }}>
-                  {game.isOwner ? 'Delete Game' : 'Delete Game (Admin)'}
-                </button>
-              </div>
-            </div>
-          )}
         </div>
       </div>
+
+      {/* Full-width creator workspace keeps editing clear and reachable. */}
+      {(game.isOwner || isAdmin) && (
+        <section className="rb-owner-tools rb-box" aria-labelledby="game-management-title">
+          <div className="rb-owner-header">
+            <div>
+              <div className="rb-owner-kicker">{game.isOwner ? 'CREATOR WORKSPACE' : 'ADMIN WORKSPACE'}</div>
+              <h2 id="game-management-title">Manage your game</h2>
+              <p>Update what players see, publish a new build, and keep your gallery current.</p>
+            </div>
+            {!game.isOwner && <span className="rb-admin-badge">ADMIN</span>}
+          </div>
+
+          <div className="rb-owner-content">
+            {game.isOwner && (
+              <>
+                <section className="rb-owner-section">
+                  <div className="rb-owner-section-heading">
+                    <div><span className="rb-owner-step">01</span><h3>Game details</h3></div>
+                    <span>These details appear on your game page and in discovery.</span>
+                  </div>
+                  <form className="rb-owner-form-grid" onSubmit={saveGameDetails}>
+                    <label className="rb-owner-field rb-owner-span-2">
+                      <span>Game name</span>
+                      <input className="rb-owner-input" value={editForm.name} maxLength={60} required minLength={3} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} />
+                    </label>
+                    <label className="rb-owner-field rb-owner-span-2">
+                      <span>Description</span>
+                      <textarea className="rb-owner-input rb-owner-textarea" value={editForm.description} maxLength={10000} rows={4} placeholder="Tell players what they can do in your game." onChange={(e) => setEditForm({ ...editForm, description: e.target.value })} />
+                      <small>{editForm.description.length.toLocaleString()} / 10,000 characters</small>
+                    </label>
+                    <label className="rb-owner-field">
+                      <span>Genre</span>
+                      <select className="rb-owner-input" value={editForm.genre} onChange={(e) => setEditForm({ ...editForm, genre: e.target.value })}>
+                        {!GENRES.includes(editForm.genre) && <option>{editForm.genre}</option>}
+                        {GENRES.filter((genre) => genre !== 'All Genres').map((genre) => <option key={genre}>{genre}</option>)}
+                      </select>
+                    </label>
+                    <label className="rb-owner-field">
+                      <span>Subgenre</span>
+                      <input className="rb-owner-input" value={editForm.subgenre} maxLength={40} placeholder="Optional" onChange={(e) => setEditForm({ ...editForm, subgenre: e.target.value })} />
+                    </label>
+                    <label className="rb-owner-field">
+                      <span>Engine</span>
+                      <select className="rb-owner-input" value={editForm.engine} onChange={(e) => setEditForm({ ...editForm, engine: e.target.value })}>
+                        {['Godot', 'Unity', 'Unreal', 'Other', ...(editForm.engine === 'Web' ? ['Web'] : [])].map((engine) => <option key={engine}>{engine}</option>)}
+                      </select>
+                    </label>
+                    <label className="rb-owner-field">
+                      <span>Maturity</span>
+                      <select className="rb-owner-input" value={editForm.maturity} onChange={(e) => setEditForm({ ...editForm, maturity: e.target.value })}>
+                        {['Minimal', 'Mild', 'Moderate'].map((level) => <option key={level}>{level}</option>)}
+                      </select>
+                    </label>
+                    <div className="rb-owner-form-footer rb-owner-span-2">
+                      <span>Changes save to this game immediately.</span>
+                      <button className="rb-btn rb-btn-blue" type="submit" disabled={updating}>{updating ? 'Saving…' : 'Save game details'}</button>
+                    </div>
+                  </form>
+                </section>
+
+                <section className="rb-owner-section">
+                  <div className="rb-owner-section-heading">
+                    <div><span className="rb-owner-step">02</span><h3>Game artwork</h3></div>
+                    <span>Give your game a clear icon and a wide banner.</span>
+                  </div>
+                  <div className="rb-owner-tools-grid">
+                    <div className="rb-owner-tool-card">
+                      <div className="rb-owner-art-preview rb-owner-icon-preview">
+                        {game.iconUrl ? <img src={game.iconUrl} alt="Current game icon" /> : <span>ICON</span>}
+                      </div>
+                      <div className="rb-owner-tool-copy"><h4>Game icon</h4><p>Square image · up to 2 MB</p></div>
+                      <input ref={iconInputRef} className="rb-owner-file" type="file" accept="image/*" aria-label="Choose a new game icon" />
+                      <button className="rb-btn rb-owner-action" type="button" disabled={updating} onClick={() => updateArt('icon')}>Update icon</button>
+                    </div>
+                    <div className="rb-owner-tool-card rb-owner-tool-card-wide">
+                      <div className="rb-owner-art-preview rb-owner-banner-preview">
+                        {game.thumbnailUrl ? <img src={game.thumbnailUrl} alt="Current game banner" /> : <span>BANNER</span>}
+                      </div>
+                      <div className="rb-owner-tool-copy"><h4>Game banner</h4><p>Wide image · up to 3 MB</p></div>
+                      <input ref={thumbInputRef} className="rb-owner-file" type="file" accept="image/*" aria-label="Choose a new game banner" />
+                      <button className="rb-btn rb-owner-action" type="button" disabled={updating} onClick={() => updateArt('thumbnail')}>Update banner</button>
+                    </div>
+                  </div>
+                </section>
+
+                <section className="rb-owner-section">
+                  <div className="rb-owner-section-heading">
+                    <div><span className="rb-owner-step">03</span><h3>Game files</h3></div>
+                    <span>Publish a new playable build or attach source for download.</span>
+                  </div>
+                  <div className="rb-owner-tools-grid">
+                    <div className="rb-owner-tool-card">
+                      <div className="rb-owner-tool-icon" aria-hidden="true">UP</div>
+                      <div className="rb-owner-tool-copy"><h4>Playable build</h4><p>Current: {game.fileName || 'No build uploaded'}</p></div>
+                      <input ref={updateFileRef} className="rb-owner-file" type="file" accept=".rbxpkg,.zip,.pck,.exe,.retroplace,*" aria-label="Choose a replacement game build" />
+                      <button className="rb-btn rb-btn-green rb-owner-action" type="button" disabled={updating} onClick={() => updateGame(true, false)}>{updating ? 'Uploading…' : 'Publish new build'}</button>
+                    </div>
+                    <div className="rb-owner-tool-card">
+                      <div className="rb-owner-tool-icon rb-owner-tool-icon-muted" aria-hidden="true">SRC</div>
+                      <div className="rb-owner-tool-copy"><h4>Source files</h4><p>Current: {game.sourceFileName || 'No source attached'}</p></div>
+                      <input ref={updateSrcRef} className="rb-owner-file" type="file" aria-label="Choose replacement source files" />
+                      <button className="rb-btn rb-owner-action" type="button" disabled={updating} onClick={() => updateGame(false, true)}>{updating ? 'Uploading…' : 'Update source files'}</button>
+                    </div>
+                  </div>
+                  <div className="rb-owner-github-card">
+                    <div className="rb-owner-github-heading">
+                      <div className="rb-owner-tool-icon rb-owner-github-mark" aria-hidden="true">GH</div>
+                      <div><h4>Import source from GitHub</h4><p>Attach a snapshot of a public repository to this game.</p></div>
+                    </div>
+                    <form className="rb-owner-github-form" onSubmit={importGitHubSource}>
+                      <label className="rb-owner-field">
+                        <span>Repository URL</span>
+                        <input className="rb-owner-input" type="text" required value={githubRepoUrl} placeholder="https://github.com/owner/repository" onChange={(e) => setGithubRepoUrl(e.target.value)} />
+                      </label>
+                      <label className="rb-owner-field">
+                        <span>Branch <small>Optional</small></span>
+                        <input className="rb-owner-input" value={githubBranch} placeholder="Default branch" onChange={(e) => setGithubBranch(e.target.value)} />
+                      </label>
+                      <div className="rb-owner-github-submit">
+                        <span>Imports a point-in-time ZIP snapshot up to 40 MB. Reimport after pushing changes; this does not replace the playable build.</span>
+                        <button className="rb-btn rb-owner-action" type="submit" disabled={updating || !githubRepoUrl.trim()}>{updating ? 'Importing…' : 'Import repository ZIP'}</button>
+                      </div>
+                    </form>
+                  </div>
+                </section>
+
+                <section className="rb-owner-section">
+                  <div className="rb-owner-section-heading">
+                    <div><span className="rb-owner-step">04</span><h3>Screenshots and trailer</h3></div>
+                    <span>Add up to 8 images or videos to show players what to expect.</span>
+                  </div>
+                  <div className="rb-owner-media-row">
+                    <input ref={mediaInputRef} className="rb-owner-file" type="file" accept="video/*,image/*" aria-label="Choose a screenshot or trailer" />
+                    <button className="rb-btn rb-owner-action" type="button" disabled={updating} onClick={addMedia}>{updating ? 'Uploading…' : 'Add to gallery'}</button>
+                    <span>Images up to 8 MB · Videos up to 100 MB</span>
+                  </div>
+                </section>
+              </>
+            )}
+
+            {isAdmin && (
+              <section className="rb-owner-admin-row">
+                <div><h3>Site administration</h3><p>Admin actions affect the public listing.</p></div>
+                <button className="rb-btn" onClick={toggleGem} type="button">{game.gem ? 'Remove Hidden Gem' : 'Mark as Hidden Gem'}</button>
+              </section>
+            )}
+            <div className="rb-owner-danger-row">
+              <div><h3>Delete this game</h3><p>This permanently removes the game and its page.</p></div>
+              <button className="rb-btn rb-btn-red" onClick={deleteGame} type="button">{game.isOwner ? 'Delete game' : 'Delete game (admin)'}</button>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* info strip (like the classic game page table) */}
       <div className="rb-box" style={{ marginTop: 12, overflowX: 'auto' }}>

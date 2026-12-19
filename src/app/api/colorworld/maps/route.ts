@@ -8,6 +8,7 @@ import {
   isValidExt,
   loadColorWorldCatalog,
   loadColorWorldVotes,
+  parseUploadedScripts,
   sanitizeSpawn,
   saveColorWorldCatalog,
 } from '@/lib/colorworldMaps'
@@ -72,8 +73,14 @@ export async function POST(req: NextRequest) {
     const theme = typeof body.theme === 'string' && body.theme.trim() ? body.theme.trim().slice(0, 32) : 'classic'
     const spawn = sanitizeSpawn(body.spawn)
 
-    const rawExt = typeof body.ext === 'string' ? body.ext.trim().toLowerCase() : '.cwmap'
-    const ext = isValidExt(rawExt) ? rawExt : '.cwmap'
+    const rawExt = typeof body.ext === 'string' ? body.ext.trim().toLowerCase() : ''
+    if (!rawExt || !isValidExt(rawExt)) {
+      return NextResponse.json(
+        { ok: false, error: 'Unsupported map format. Upload .tscn, .scn, .glb, or .gltf files.' },
+        { status: 400, headers: COLORWORLD_CORS }
+      )
+    }
+    const ext = rawExt
     const requestedName = typeof body.fileName === 'string' && body.fileName.trim() ? body.fileName.trim() : `map${ext}`
 
     const mainFile = await finalizeMapAssetUpload({
@@ -121,6 +128,8 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    const scriptFiles = await parseUploadedScripts(body.scripts, user.id)
+
     const catalog = await loadColorWorldCatalog()
     const mapId = buildMapIdFromTitle(title, catalog)
     const now = Math.floor(Date.now() / 1000)
@@ -136,6 +145,7 @@ export async function POST(req: NextRequest) {
       fileName: mainFile.filename,
       ext,
       photoFileIds,
+      scriptFiles,
       total,
       theme,
       spawn,

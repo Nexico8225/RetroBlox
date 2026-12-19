@@ -22,6 +22,11 @@ export interface ColorWorldComment {
   timestamp: number
 }
 
+export interface ColorWorldScriptRef {
+  fileId: string
+  fileName: string
+}
+
 export interface ColorWorldMapEntry {
   id: string
   scene_map: string
@@ -33,6 +38,7 @@ export interface ColorWorldMapEntry {
   fileName: string
   ext: string
   photoFileIds: string[]
+  scriptFiles?: ColorWorldScriptRef[]
   total: number
   theme: string
   spawn: [number, number, number]
@@ -175,10 +181,38 @@ export async function finalizeMapAssetUpload(opts: {
   return null
 }
 
+export async function parseUploadedScripts(
+  rawScripts: unknown,
+  userId: string
+): Promise<ColorWorldScriptRef[]> {
+  const result: ColorWorldScriptRef[] = []
+  if (!Array.isArray(rawScripts)) return result
+  for (let i = 0; i < Math.min(32, rawScripts.length); i++) {
+    const sItem = rawScripts[i] as Record<string, unknown> | null
+    if (!sItem || typeof sItem !== 'object') continue
+    const rawName = typeof sItem.fileName === 'string' ? path.basename(sItem.fileName.trim()) : `script_${i}.gd`
+    const safeScriptName = rawName.toLowerCase().endsWith('.gd') ? rawName : `${rawName}.gd`
+    const savedScript = await finalizeMapAssetUpload({
+      uploadId: sItem.uploadId,
+      b64: sItem.b64,
+      fileName: safeScriptName,
+      mimeType: 'text/plain',
+      userId,
+    })
+    if (savedScript) {
+      result.push({ fileId: savedScript.id, fileName: safeScriptName })
+    }
+  }
+  return result
+}
+
 export async function deleteStoredFileIfUnused(fileId: string, remainingMaps: ColorWorldMapEntry[]): Promise<void> {
   if (!fileId) return
   const stillUsed = remainingMaps.some(
-    (m) => m.fileId === fileId || (Array.isArray(m.photoFileIds) && m.photoFileIds.includes(fileId))
+    (m) =>
+      m.fileId === fileId ||
+      (Array.isArray(m.photoFileIds) && m.photoFileIds.includes(fileId)) ||
+      (Array.isArray(m.scriptFiles) && m.scriptFiles.some((sf) => sf.fileId === fileId))
   )
   if (stillUsed) return
   try {
@@ -204,7 +238,7 @@ export function sanitizeSpawn(raw: unknown): [number, number, number] {
 }
 
 export function isValidExt(ext: string): boolean {
-  return ['.cwmap', '.tscn', '.scn', '.glb', '.gltf', '.rbxm', '.rbxmx'].includes(ext.toLowerCase())
+  return ['.cwmap', '.tscn', '.scn', '.glb', '.gltf'].includes(ext.toLowerCase())
 }
 
 export function buildMapIdFromTitle(title: string, existing: ColorWorldMapEntry[]): string {

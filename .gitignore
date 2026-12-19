@@ -58,3 +58,7 @@ server.log
 /shots/
 .godot/
 **/.godot/
+.kombai/
+*.db
+/db/backups/
+worklog.md
