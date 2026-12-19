@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { getUserFromReq } from '@/lib/auth'
+import { db } from '@/lib/db/db'
+import { getUserFromReq } from '@/lib/auth/auth'
 
 // POST /api/games/[id]/play — fired when a player hits "Play now".
 // Powers the "Games You've Played" rail on the home page + profile stat.

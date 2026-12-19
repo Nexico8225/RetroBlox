@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { getUserFromReq } from '@/lib/auth'
+import { db } from '@/lib/db/db'
+import { getUserFromReq } from '@/lib/auth/auth'
 
 /**
  * GET  /api/catalog/[id]/comments — the item's comment wall (newest first)

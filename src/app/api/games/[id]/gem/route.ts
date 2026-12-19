@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { getUserFromReq } from '@/lib/auth'
+import { db } from '@/lib/db/db'
+import { getUserFromReq } from '@/lib/auth/auth'
 
 // POST /api/games/[id]/gem — admins mark / unmark a game as a Hidden Gem.
 // Hidden Gems is its own filter on the games browser.

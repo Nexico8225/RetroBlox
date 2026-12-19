@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { getUserFromReq, hashPassword, resolveUserIdParam, isUserAdmin } from '@/lib/auth'
+import { db } from '@/lib/db/db'
+import { getUserFromReq, hashPassword, resolveUserIdParam, isUserAdmin } from '@/lib/auth/auth'
 
 async function requireAdmin(req: NextRequest) {
   const user = await getUserFromReq(req)

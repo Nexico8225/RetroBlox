@@ -1,7 +1,7 @@
 'use client'
 
-import { Page, Title } from '@/components/retro/Shell'
-import { FriendsView } from '@/components/retro/ProfileFriends'
+import { Page, Title } from '@/components/retro/layout/Shell'
+import { FriendsView } from '@/components/retro/social/ProfileFriends'
 
 export default function FriendsPage() {
   return (

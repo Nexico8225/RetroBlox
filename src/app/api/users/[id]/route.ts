@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { getUserFromReq, publicUser, isOnline, resolveUserIdParam } from '@/lib/auth'
-import { ensureUserSeq } from '@/lib/seq'
-import { parsePlacement } from '@/lib/avatarAssets'
+import { db } from '@/lib/db/db'
+import { getUserFromReq, publicUser, isOnline, resolveUserIdParam } from '@/lib/auth/auth'
+import { ensureUserSeq } from '@/lib/auth/seq'
+import { parsePlacement } from '@/lib/avatar/avatarAssets'
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params

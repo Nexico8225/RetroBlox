@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { getUserFromReq } from '@/lib/auth'
+import { db } from '@/lib/db/db'
+import { getUserFromReq } from '@/lib/auth/auth'
 
 function getClientIp(req: NextRequest): string {
   const forwarded = req.headers.get('x-forwarded-for')

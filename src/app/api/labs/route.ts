@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { getUserFromReq } from '@/lib/auth'
-import { saveUpload } from '@/lib/uploads'
+import { db } from '@/lib/db/db'
+import { getUserFromReq } from '@/lib/auth/auth'
+import { saveUpload } from '@/lib/social/uploads'
 
 export const LAB_BOARDS = ['Tutorials', 'Source Code', 'Showcase', 'Help'] as const
 

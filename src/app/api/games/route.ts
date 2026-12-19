@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { getUserFromReq } from '@/lib/auth'
-import { saveUpload, resolveGameUpload, resolveUgcUpload } from '@/lib/uploads'
+import { db } from '@/lib/db/db'
+import { getUserFromReq } from '@/lib/auth/auth'
+import { saveUpload, resolveGameUpload, resolveUgcUpload } from '@/lib/social/uploads'
 import { Prisma } from '@prisma/client'
-import { genreShelf } from '@/lib/genres'
-import { healGameSeqs } from '@/lib/seq'
+import { genreShelf } from '@/lib/games/genres'
+import { healGameSeqs } from '@/lib/auth/seq'
 
 export const maxDuration = 60
 export const dynamic = 'force-dynamic'

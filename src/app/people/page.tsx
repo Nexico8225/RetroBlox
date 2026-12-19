@@ -1,7 +1,7 @@
 'use client'
 
-import { Page, Title } from '@/components/retro/Shell'
-import { PeopleView } from '@/components/retro/PeopleView'
+import { Page, Title } from '@/components/retro/layout/Shell'
+import { PeopleView } from '@/components/retro/social/PeopleView'
 
 export default function PeoplePage() {
   return (

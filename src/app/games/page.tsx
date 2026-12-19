@@ -1,8 +1,8 @@
 'use client'
 
 import { Suspense } from 'react'
-import { Page, Title, BootScreen } from '@/components/retro/Shell'
-import { GamesView } from '@/components/retro/HomeView'
+import { Page, Title, BootScreen } from '@/components/retro/layout/Shell'
+import { GamesView } from '@/components/retro/layout/HomeView'
 import { useSearchParams } from 'next/navigation'
 
 export default function GamesPage() {

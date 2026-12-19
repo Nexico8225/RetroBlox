@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { resolveAsset, PLATFORM_CORS } from '@/lib/platform'
+import { resolveAsset, PLATFORM_CORS } from '@/lib/games/platform'
 
 /**
  * ASSET SERVICE — GET /api/assets/{assetId}

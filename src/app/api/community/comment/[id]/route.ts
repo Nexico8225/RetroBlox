@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { getUserFromReq } from '@/lib/auth'
-import { parseIds } from '@/lib/stats'
+import { db } from '@/lib/db/db'
+import { getUserFromReq } from '@/lib/auth/auth'
+import { parseIds } from '@/lib/db/stats'
 
 // PATCH /api/community/comment/[id] — toggle like on a comment
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {

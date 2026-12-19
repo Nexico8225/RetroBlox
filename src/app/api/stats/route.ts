@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { db } from '@/lib/db'
+import { db } from '@/lib/db/db'
 
 // Public site stats for the sidebar counter box.
 export async function GET() {

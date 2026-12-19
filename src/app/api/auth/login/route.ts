@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { verifyPassword, makeToken, publicUser, setSessionCookie } from '@/lib/auth'
-import { ensureTables, diagnoseDb } from '@/lib/dbdiag'
+import { db } from '@/lib/db/db'
+import { verifyPassword, makeToken, publicUser, setSessionCookie } from '@/lib/auth/auth'
+import { ensureTables, diagnoseDb } from '@/lib/db/dbdiag'
 
 export async function POST(req: NextRequest) {
   // paramedic first: if the cloud database is reachable but EMPTY, this

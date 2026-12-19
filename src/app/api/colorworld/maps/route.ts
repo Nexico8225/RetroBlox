@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getUserFromReq } from '@/lib/auth'
+import { getUserFromReq } from '@/lib/auth/auth'
 import {
   COLORWORLD_CORS,
   type ColorWorldMapEntry,
@@ -11,7 +11,7 @@ import {
   parseUploadedScripts,
   sanitizeSpawn,
   saveColorWorldCatalog,
-} from '@/lib/colorworldMaps'
+} from '@/lib/games/colorworldMaps'
 
 export const runtime = 'nodejs'
 export const maxDuration = 60

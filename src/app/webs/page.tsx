@@ -1,7 +1,7 @@
 'use client'
 
-import { Page, Title } from '@/components/retro/Shell'
-import { WebsView } from '@/components/retro/WebsView'
+import { Page, Title } from '@/components/retro/layout/Shell'
+import { WebsView } from '@/components/retro/games/WebsView'
 
 export default function WebsPage() {
   return (

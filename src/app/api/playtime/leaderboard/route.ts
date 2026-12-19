@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { levelForXp, BADGES } from '@/lib/badges'
+import { db } from '@/lib/db/db'
+import { levelForXp, BADGES } from '@/lib/avatar/badges'
 
 /**
  * PLAYTIME LEADERBOARDS — GET /api/playtime/leaderboard

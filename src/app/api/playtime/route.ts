@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { getUserFromReq } from '@/lib/auth'
-import { evaluateBadges, levelForXp, BADGES } from '@/lib/badges'
-import { PLATFORM_CORS } from '@/lib/platform'
+import { db } from '@/lib/db/db'
+import { getUserFromReq } from '@/lib/auth/auth'
+import { evaluateBadges, levelForXp, BADGES } from '@/lib/avatar/badges'
+import { PLATFORM_CORS } from '@/lib/games/platform'
 
 const BADGE_XP: Record<string, number> = Object.fromEntries(BADGES.map((b) => [b.id, b.xp]))
 

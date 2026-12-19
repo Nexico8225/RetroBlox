@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { getUserFromReq } from '@/lib/auth'
-import { getAvatarConfig, avatarPayload, enrichAvatarPayload, validateAvatarConfig } from '@/lib/platform'
-import { parsePlacement, parseAnimClipsJson, parseBundlePartsJson, sanitizePartColors, sanitizeFaceScale, sanitizeHeadShape, sanitizeCustomPlacements, type AvatarConfigT } from '@/lib/avatarAssets'
+import { db } from '@/lib/db/db'
+import { getUserFromReq } from '@/lib/auth/auth'
+import { getAvatarConfig, avatarPayload, enrichAvatarPayload, validateAvatarConfig } from '@/lib/games/platform'
+import { parsePlacement, parseAnimClipsJson, parseBundlePartsJson, sanitizePartColors, sanitizeFaceScale, sanitizeHeadShape, sanitizeCustomPlacements, type AvatarConfigT } from '@/lib/avatar/avatarAssets'
 
 /**
  * Own avatar config (website editor):

@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { getUserFromReq } from '@/lib/auth'
-import { PLATFORM_CORS } from '@/lib/platform'
+import { db } from '@/lib/db/db'
+import { getUserFromReq } from '@/lib/auth/auth'
+import { PLATFORM_CORS } from '@/lib/games/platform'
 import {
   ensureBaseplate,
   sanitizeChatText,
   lazyGameGC,
   PRESENCE_ACTIVE_S,
   CHAT_MIN_GAP_MS,
-} from '@/lib/places'
+} from '@/lib/games/places'
 
 /**
  * GAME HEARTBEAT — POST /api/game/state   (Authorization: Bearer <token>)

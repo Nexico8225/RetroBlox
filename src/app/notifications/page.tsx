@@ -6,8 +6,8 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Page, Title } from '@/components/retro/Shell'
-import { api, timeAgo, useRetro } from '@/lib/store'
+import { Page, Title } from '@/components/retro/layout/Shell'
+import { api, timeAgo, useRetro } from '@/lib/economy/store'
 
 interface NotificationRow {
   id: string

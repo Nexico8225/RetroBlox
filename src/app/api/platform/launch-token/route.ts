@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getUserFromReq, makeSignedToken } from '@/lib/auth'
-import { PLATFORM_CORS } from '@/lib/platform'
+import { getUserFromReq, makeSignedToken } from '@/lib/auth/auth'
+import { PLATFORM_CORS } from '@/lib/games/platform'
 
 /**
  * GET /api/platform/launch-token

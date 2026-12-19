@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { getUserFromReq, publicUser } from '@/lib/auth'
-import { parseIds } from '@/lib/stats'
+import { db } from '@/lib/db/db'
+import { getUserFromReq, publicUser } from '@/lib/auth/auth'
+import { parseIds } from '@/lib/db/stats'
 
 // GET /api/labs/[id] — topic + replies (counts one view)
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {

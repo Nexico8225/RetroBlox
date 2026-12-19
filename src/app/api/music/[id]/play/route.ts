@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
+import { db } from '@/lib/db/db'
 
 /** POST /api/music/{id}/play — count a listen (fire-and-forget from the player) */
 export async function POST(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {

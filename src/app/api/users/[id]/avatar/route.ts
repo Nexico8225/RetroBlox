@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { getAvatarConfig, avatarPayload, enrichAvatarPayload, PLATFORM_CORS } from '@/lib/platform'
-import { resolveUserIdParam } from '@/lib/auth'
+import { db } from '@/lib/db/db'
+import { getAvatarConfig, avatarPayload, enrichAvatarPayload, PLATFORM_CORS } from '@/lib/games/platform'
+import { resolveUserIdParam } from '@/lib/auth/auth'
 
 /**
  * PUBLIC PLATFORM API — GET /api/users/{userId}/avatar

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { getUserFromReq } from '@/lib/auth'
-import { shapeVideo } from '@/lib/videos'
+import { db } from '@/lib/db/db'
+import { getUserFromReq } from '@/lib/auth/auth'
+import { shapeVideo } from '@/lib/social/videos'
 
 // GET /api/videos/[id] — watch page payload: video + related videos
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {

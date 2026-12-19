@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { hashPassword, makeToken, publicUser, setSessionCookie } from '@/lib/auth'
-import { ensureTables, diagnoseDb } from '@/lib/dbdiag'
+import { db } from '@/lib/db/db'
+import { hashPassword, makeToken, publicUser, setSessionCookie } from '@/lib/auth/auth'
+import { ensureTables, diagnoseDb } from '@/lib/db/dbdiag'
 
 export async function POST(req: NextRequest) {
   // Paramedic first: ensure cloud database tables exist

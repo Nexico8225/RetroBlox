@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { getUserFromReq } from '@/lib/auth'
-import { saveUpload } from '@/lib/uploads'
+import { db } from '@/lib/db/db'
+import { getUserFromReq } from '@/lib/auth/auth'
+import { saveUpload } from '@/lib/social/uploads'
 
 /** GET /api/music?q=<search> — the track library (newest first) */
 export async function GET(req: NextRequest) {

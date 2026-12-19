@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { PLATFORM_CORS } from '@/lib/platform'
-import { ensureBaseplate, activePresenceCounts, lazyGameGC } from '@/lib/places'
+import { PLATFORM_CORS } from '@/lib/games/platform'
+import { ensureBaseplate, activePresenceCounts, lazyGameGC } from '@/lib/games/places'
 
 /**
  * PUBLIC GAME LIST — GET /api/game/places

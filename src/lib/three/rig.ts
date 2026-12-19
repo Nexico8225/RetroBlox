@@ -35,7 +35,7 @@ import {
   type AvatarConfigT,
   type AvatarPartColors,
   type Placement,
-} from '@/lib/avatarAssets'
+} from '@/lib/avatar/avatarAssets'
 
 export const RIG_MODEL_URL = '/models/R6IK.fbx'
 export const RIG_HEIGHT = 5 // normalized rig height in world units

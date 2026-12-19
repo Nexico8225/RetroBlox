@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { getUserFromReq, isUserAdmin } from '@/lib/auth'
-import { parsePlacement, parseAnimClipsJson, parseAnimTargetJson, parseBundlePartsJson } from '@/lib/avatarAssets'
-import { buyPrice, RbxError } from '@/lib/rbx'
-import { saveUpload, resolveUpload, resolveUgcUpload } from '@/lib/uploads'
+import { db } from '@/lib/db/db'
+import { getUserFromReq, isUserAdmin } from '@/lib/auth/auth'
+import { parsePlacement, parseAnimClipsJson, parseAnimTargetJson, parseBundlePartsJson } from '@/lib/avatar/avatarAssets'
+import { buyPrice, RbxError } from '@/lib/economy/rbx'
+import { saveUpload, resolveUpload, resolveUgcUpload } from '@/lib/social/uploads'
 
 export const maxDuration = 60
 export const dynamic = 'force-dynamic'

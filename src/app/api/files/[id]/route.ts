@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createReadStream, existsSync, statSync } from 'fs'
 import { Readable } from 'stream'
 import path from 'path'
-import { db } from '@/lib/db'
+import { db } from '@/lib/db/db'
 
 /** big game builds live as KEPT CHUNK rows — stream them row by row */
 export const maxDuration = 60

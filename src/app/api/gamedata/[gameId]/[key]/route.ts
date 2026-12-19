@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { getUserFromReq } from '@/lib/auth'
-import { PLATFORM_CORS } from '@/lib/platform'
+import { db } from '@/lib/db/db'
+import { getUserFromReq } from '@/lib/auth/auth'
+import { PLATFORM_CORS } from '@/lib/games/platform'
 
 /**
  * GAME DATA / SAVE API — /api/gamedata/{gameId}/{key}

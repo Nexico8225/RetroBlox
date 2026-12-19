@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { BADGES, BADGE_MAP, evaluateBadges, levelForXp } from '@/lib/badges'
-import { resolveUserIdParam } from '@/lib/auth'
+import { db } from '@/lib/db/db'
+import { BADGES, BADGE_MAP, evaluateBadges, levelForXp } from '@/lib/avatar/badges'
+import { resolveUserIdParam } from '@/lib/auth/auth'
 
 /**
  * STEAM-STYLE PLAYER STATS — GET /api/users/{userId}/stats   (public)

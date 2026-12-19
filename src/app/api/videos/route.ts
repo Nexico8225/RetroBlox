@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { getUserFromReq } from '@/lib/auth'
-import { saveUpload } from '@/lib/uploads'
-import { shapeVideo } from '@/lib/videos'
+import { db } from '@/lib/db/db'
+import { getUserFromReq } from '@/lib/auth/auth'
+import { saveUpload } from '@/lib/social/uploads'
+import { shapeVideo } from '@/lib/social/videos'
 
 // GET /api/videos?sort=new|viewed|liked&q=...&authorId=...&limit=..
 export async function GET(req: NextRequest) {

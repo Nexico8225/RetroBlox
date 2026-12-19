@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { getUserFromReq } from '@/lib/auth'
-import { parsePlacement } from '@/lib/avatarAssets'
+import { db } from '@/lib/db/db'
+import { getUserFromReq } from '@/lib/auth/auth'
+import { parsePlacement } from '@/lib/avatar/avatarAssets'
 
 function safeParseIds(raw: string | null | undefined): string[] {
   if (!raw) return []

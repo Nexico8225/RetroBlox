@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { getUserFromReq } from '@/lib/auth'
-import { paymentsMode } from '@/lib/stripe'
+import { db } from '@/lib/db/db'
+import { getUserFromReq } from '@/lib/auth/auth'
+import { paymentsMode } from '@/lib/economy/stripe'
 
 /** GET /api/rbx/balance — the server-side Tix wallet for the logged-in user. */
 export async function GET(req: NextRequest) {

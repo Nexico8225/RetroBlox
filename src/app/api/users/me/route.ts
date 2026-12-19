@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { getUserFromReq, publicUser } from '@/lib/auth'
+import { db } from '@/lib/db/db'
+import { getUserFromReq, publicUser } from '@/lib/auth/auth'
 
 // Update my profile: avatar image upload or bio edit
 export async function PATCH(req: NextRequest) {

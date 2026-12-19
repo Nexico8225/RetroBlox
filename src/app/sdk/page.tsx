@@ -1,7 +1,7 @@
 'use client'
 
-import { Page, Title } from '@/components/retro/Shell'
-import { SdkView } from '@/components/retro/SdkView'
+import { Page, Title } from '@/components/retro/layout/Shell'
+import { SdkView } from '@/components/retro/games/SdkView'
 
 export default function SdkPage() {
   return (

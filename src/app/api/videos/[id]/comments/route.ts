@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { getUserFromReq, publicUser } from '@/lib/auth'
-import { saveUpload } from '@/lib/uploads'
+import { db } from '@/lib/db/db'
+import { getUserFromReq, publicUser } from '@/lib/auth/auth'
+import { saveUpload } from '@/lib/social/uploads'
 
 // GET /api/videos/[id]/comments — newest last
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {

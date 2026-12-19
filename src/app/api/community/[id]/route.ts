@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { getUserFromReq, publicUser } from '@/lib/auth'
-import { parseIds } from '@/lib/stats'
-import { saveUpload } from '@/lib/uploads'
+import { db } from '@/lib/db/db'
+import { getUserFromReq, publicUser } from '@/lib/auth/auth'
+import { parseIds } from '@/lib/db/stats'
+import { saveUpload } from '@/lib/social/uploads'
 
 // GET /api/community/[id]
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {

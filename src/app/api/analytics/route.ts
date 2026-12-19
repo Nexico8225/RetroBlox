@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { getUserFromReq } from '@/lib/auth'
-import { parseStatsSeries } from '@/lib/stats'
+import { db } from '@/lib/db/db'
+import { getUserFromReq } from '@/lib/auth/auth'
+import { parseStatsSeries } from '@/lib/db/stats'
 
 // Developer dashboard: per-game analytics for every game I published.
 export async function GET(req: NextRequest) {

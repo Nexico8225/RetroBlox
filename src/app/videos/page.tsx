@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { Page, Title, BootScreen } from '@/components/retro/Shell'
+import { Page, Title, BootScreen } from '@/components/retro/layout/Shell'
 
 /* Videos merged into the Community tab (Posts | Videos switcher).
    This URL now forwards there — watch pages stay at /videos/[id]. */

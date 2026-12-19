@@ -6,7 +6,7 @@
 
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { Page } from '@/components/retro/Shell'
+import { Page } from '@/components/retro/layout/Shell'
 
 export default function VideosNewRedirect() {
   const router = useRouter()

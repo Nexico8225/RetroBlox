@@ -4,7 +4,7 @@
    charged, nothing is owed, and no RBX moves. */
 
 import Link from 'next/link'
-import { Page, Title } from '@/components/retro/Shell'
+import { Page, Title } from '@/components/retro/layout/Shell'
 
 export default function PurchaseCancelPage() {
   return (

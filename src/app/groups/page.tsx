@@ -1,7 +1,7 @@
 'use client'
 
-import { Page, Title } from '@/components/retro/Shell'
-import { GroupsView } from '@/components/retro/GroupsView'
+import { Page, Title } from '@/components/retro/layout/Shell'
+import { GroupsView } from '@/components/retro/social/GroupsView'
 
 export default function GroupsPage() {
   return (

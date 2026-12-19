@@ -1,5 +1,5 @@
-import { Page } from '@/components/retro/Shell'
-import { ItemDetailView } from '@/components/retro/ItemDetailView'
+import { Page } from '@/components/retro/layout/Shell'
+import { ItemDetailView } from '@/components/retro/avatar/ItemDetailView'
 
 /** /catalog/[id] — the item detail page (Roblox-style, but better) */
 export default async function CatalogItemPage({ params }: { params: Promise<{ id: string }> }) {

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { PLATFORM_CORS } from '@/lib/platform'
-import { ensureBaseplate, parseMapData, activePresenceCounts } from '@/lib/places'
+import { db } from '@/lib/db/db'
+import { PLATFORM_CORS } from '@/lib/games/platform'
+import { ensureBaseplate, parseMapData, activePresenceCounts } from '@/lib/games/places'
 
 /**
  * GAME DOWNLOAD — GET /api/game/places/{slug}

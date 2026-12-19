@@ -1,7 +1,7 @@
 'use client'
 
-import { Page, Title } from '@/components/retro/Shell'
-import { TradesView } from '@/components/retro/TradesView'
+import { Page, Title } from '@/components/retro/layout/Shell'
+import { TradesView } from '@/components/retro/economy/TradesView'
 
 export default function TradesPage() {
   return (

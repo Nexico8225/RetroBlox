@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getUserFromReq } from '@/lib/auth'
-import { db } from '@/lib/db'
-import { debitRbx, transferRbx, RbxError } from '@/lib/rbx'
-import { PLATFORM_CORS } from '@/lib/platform'
+import { getUserFromReq } from '@/lib/auth/auth'
+import { db } from '@/lib/db/db'
+import { debitRbx, transferRbx, RbxError } from '@/lib/economy/rbx'
+import { PLATFORM_CORS } from '@/lib/games/platform'
 
 /**
  * POST /api/rbx/spend

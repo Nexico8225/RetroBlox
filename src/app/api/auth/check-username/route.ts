@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
+import { db } from '@/lib/db/db'
 
 // GET /api/auth/check-username?u=SomeName
 // Live availability check so people see "that username is taken" while

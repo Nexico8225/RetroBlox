@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getUserFromReq } from '@/lib/auth'
-import { transferRbx, RbxError } from '@/lib/rbx'
-import { PLATFORM_CORS } from '@/lib/platform'
+import { getUserFromReq } from '@/lib/auth/auth'
+import { transferRbx, RbxError } from '@/lib/economy/rbx'
+import { PLATFORM_CORS } from '@/lib/games/platform'
 
 /**
  * POST /api/rbx/transfer — send Tix to another player.

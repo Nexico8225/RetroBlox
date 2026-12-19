@@ -1,5 +1,5 @@
-import { Page, Title } from '@/components/retro/Shell'
-import { FavoritesView } from '@/components/retro/MyGamesView'
+import { Page, Title } from '@/components/retro/layout/Shell'
+import { FavoritesView } from '@/components/retro/games/MyGamesView'
 
 export default function FavoritesPage() {
   return (

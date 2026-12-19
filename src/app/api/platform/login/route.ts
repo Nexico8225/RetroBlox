@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { verifyPassword, makeToken } from '@/lib/auth'
-import { ensureUserSeq } from '@/lib/seq'
-import { PLATFORM_CORS } from '@/lib/platform'
+import { db } from '@/lib/db/db'
+import { verifyPassword, makeToken } from '@/lib/auth/auth'
+import { ensureUserSeq } from '@/lib/auth/seq'
+import { PLATFORM_CORS } from '@/lib/games/platform'
 
 /**
  * PLATFORM AUTH — POST /api/platform/login

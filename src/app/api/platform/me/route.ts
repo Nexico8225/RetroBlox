@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getUserFromReq } from '@/lib/auth'
-import { getAvatarConfig, avatarPayload, enrichAvatarPayload, PLATFORM_CORS } from '@/lib/platform'
+import { getUserFromReq } from '@/lib/auth/auth'
+import { getAvatarConfig, avatarPayload, enrichAvatarPayload, PLATFORM_CORS } from '@/lib/games/platform'
 
 /**
  * CURRENT PLAYER — GET /api/platform/me   (Authorization: Bearer <token>)

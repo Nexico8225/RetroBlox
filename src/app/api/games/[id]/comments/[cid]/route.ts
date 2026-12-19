@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { getUserFromReq } from '@/lib/auth'
+import { db } from '@/lib/db/db'
+import { getUserFromReq } from '@/lib/auth/auth'
 
 // POST /api/games/[id]/comments/[cid] — toggle "Helpful" on a Steam-style review
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string; cid: string }> }) {

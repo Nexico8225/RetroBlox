@@ -7,9 +7,9 @@
 import { useEffect, useState, Suspense } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { Page, Title } from '@/components/retro/Shell'
-import { useRetro, api } from '@/lib/store'
-import { tixFull } from '@/lib/tix'
+import { Page, Title } from '@/components/retro/layout/Shell'
+import { useRetro, api } from '@/lib/economy/store'
+import { tixFull } from '@/lib/economy/tix'
 
 function PurchaseSuccessInner() {
   const { setUser, user } = useRetro()

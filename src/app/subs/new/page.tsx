@@ -1,7 +1,7 @@
 'use client'
 
-import { Page, Title } from '@/components/retro/Shell'
-import { SubsNewView } from '@/components/retro/CommunitySubs'
+import { Page, Title } from '@/components/retro/layout/Shell'
+import { SubsNewView } from '@/components/retro/social/CommunitySubs'
 
 export default function SubsNewPage() {
   return (

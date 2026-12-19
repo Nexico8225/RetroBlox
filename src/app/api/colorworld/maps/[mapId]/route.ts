@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getUserFromReq, isUserAdmin } from '@/lib/auth'
+import { getUserFromReq, isUserAdmin } from '@/lib/auth/auth'
 import {
   COLORWORLD_CORS,
   deleteStoredFileIfUnused,
@@ -11,7 +11,7 @@ import {
   sanitizeSpawn,
   saveColorWorldCatalog,
   saveColorWorldVotes,
-} from '@/lib/colorworldMaps'
+} from '@/lib/games/colorworldMaps'
 
 export const runtime = 'nodejs'
 export const maxDuration = 60

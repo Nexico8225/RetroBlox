@@ -1,7 +1,7 @@
 'use client'
 
-import { Page, Title } from '@/components/retro/Shell'
-import { LauncherView } from '@/components/retro/LauncherView'
+import { Page, Title } from '@/components/retro/layout/Shell'
+import { LauncherView } from '@/components/retro/games/LauncherView'
 
 export default function LauncherPage() {
   return (

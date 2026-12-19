@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { getUserFromReq, isOnline } from '@/lib/auth'
-import { saveUpload } from '@/lib/uploads'
-import { parsePlacement } from '@/lib/avatarAssets'
+import { db } from '@/lib/db/db'
+import { getUserFromReq, isOnline } from '@/lib/auth/auth'
+import { saveUpload } from '@/lib/social/uploads'
+import { parsePlacement } from '@/lib/avatar/avatarAssets'
 
 const PERMS = ['post', 'moderate', 'roles', 'games', 'ugc', 'settings'] as const
 

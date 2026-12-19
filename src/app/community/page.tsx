@@ -1,8 +1,8 @@
 'use client'
 
 import { Suspense } from 'react'
-import { Page, Title } from '@/components/retro/Shell'
-import { CommunityView } from '@/components/retro/CommunityView'
+import { Page, Title } from '@/components/retro/layout/Shell'
+import { CommunityView } from '@/components/retro/social/CommunityView'
 
 export default function CommunityPage() {
   return (

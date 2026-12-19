@@ -1,7 +1,7 @@
 'use client'
 
-import { Page, Title } from '@/components/retro/Shell'
-import { CommunityNewView } from '@/components/retro/CommunityView'
+import { Page, Title } from '@/components/retro/layout/Shell'
+import { CommunityNewView } from '@/components/retro/social/CommunityView'
 
 export default function CommunityNewPage() {
   return (

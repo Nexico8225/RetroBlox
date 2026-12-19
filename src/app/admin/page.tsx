@@ -1,7 +1,7 @@
 'use client'
 
-import { Page, Title } from '@/components/retro/Shell'
-import { RbxAdminView } from '@/components/retro/RbxAdminView'
+import { Page, Title } from '@/components/retro/layout/Shell'
+import { RbxAdminView } from '@/components/retro/admin/RbxAdminView'
 
 export default function AdminPage() {
   return (

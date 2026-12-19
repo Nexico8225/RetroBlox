@@ -1,7 +1,7 @@
 'use client'
 
-import { Page, Title } from '@/components/retro/Shell'
-import { AvatarView } from '@/components/retro/AvatarView'
+import { Page, Title } from '@/components/retro/layout/Shell'
+import { AvatarView } from '@/components/retro/avatar/AvatarView'
 
 export default function AvatarPage() {
   return (

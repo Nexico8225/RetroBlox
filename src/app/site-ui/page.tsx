@@ -14,9 +14,9 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Page, Title } from '@/components/retro/Shell'
-import { useRetro, api } from '@/lib/store'
-import { applySiteUi, normalizeSiteUi, useSiteUi, type SiteUiConfig, type SiteUiGroup, type SiteUiLink } from '@/lib/siteui'
+import { Page, Title } from '@/components/retro/layout/Shell'
+import { useRetro, api } from '@/lib/economy/store'
+import { applySiteUi, normalizeSiteUi, useSiteUi, type SiteUiConfig, type SiteUiGroup, type SiteUiLink } from '@/lib/ui/siteui'
 
 /* one color row: swatch + hex text, edits apply instantly */
 function ColorRow({ label, hint, value, onChange }: { label: string; hint: string; value: string; onChange: (v: string) => void }) {

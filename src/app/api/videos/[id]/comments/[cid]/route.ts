@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { getUserFromReq } from '@/lib/auth'
+import { db } from '@/lib/db/db'
+import { getUserFromReq } from '@/lib/auth/auth'
 
 // DELETE /api/videos/[id]/comments/[cid] — comment author or admin
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string; cid: string }> }) {

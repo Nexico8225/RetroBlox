@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { Prisma } from '@prisma/client'
-import { db } from '@/lib/db'
-import { getUserFromReq } from '@/lib/auth'
-import { saveUpload, resolveUpload, resolveUgcUpload } from '@/lib/uploads'
+import { db } from '@/lib/db/db'
+import { getUserFromReq } from '@/lib/auth/auth'
+import { saveUpload, resolveUpload, resolveUgcUpload } from '@/lib/social/uploads'
 import {
   UGC_TYPES, UGC_TYPE_LABELS, is3DType, isRiggedType, parseAssetId, parsePlacement, placementJson,
   sanitizeAnimClips, sanitizeAnimTarget, sanitizeBundleParts, parseAnimClipsJson, parseAnimTargetJson, parseBundlePartsJson,
-} from '@/lib/avatarAssets'
-import { buyPrice } from '@/lib/rbx'
+} from '@/lib/avatar/avatarAssets'
+import { buyPrice } from '@/lib/economy/rbx'
 
 export const maxDuration = 60
 export const dynamic = 'force-dynamic'

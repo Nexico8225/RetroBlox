@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { ColorWorldView } from '@/components/retro/ColorWorldView'
+import { ColorWorldView } from '@/components/retro/games/ColorWorldView'
 
 export const metadata: Metadata = {
   title: 'ColorWorld — paint the whole world | RetroBlox',

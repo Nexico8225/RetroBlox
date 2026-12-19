@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { getUserFromReq, getVerifiedUserIdFromReq } from '@/lib/auth'
-import { purgeStaleChunks, saveDiskChunk } from '@/lib/uploads'
+import { db } from '@/lib/db/db'
+import { getUserFromReq, getVerifiedUserIdFromReq } from '@/lib/auth/auth'
+import { purgeStaleChunks, saveDiskChunk } from '@/lib/social/uploads'
 
 export const runtime = 'nodejs'
 export const maxDuration = 60

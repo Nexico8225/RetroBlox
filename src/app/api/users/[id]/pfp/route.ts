@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { resolveUserIdParam } from '@/lib/auth'
-import { PLATFORM_CORS } from '@/lib/platform'
+import { db } from '@/lib/db/db'
+import { resolveUserIdParam } from '@/lib/auth/auth'
+import { PLATFORM_CORS } from '@/lib/games/platform'
 
 /**
  * PUBLIC PLATFORM API — GET /api/users/{userId}/pfp   (v9.0)

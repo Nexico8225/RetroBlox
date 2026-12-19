@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { randomUUID } from 'crypto'
-import { db } from '@/lib/db'
-import { getUserFromReq } from '@/lib/auth'
-import { getStripe } from '@/lib/stripe'
-import { ensurePackages, grantRbx } from '@/lib/rbx'
+import { db } from '@/lib/db/db'
+import { getUserFromReq } from '@/lib/auth/auth'
+import { getStripe } from '@/lib/economy/stripe'
+import { ensurePackages, grantRbx } from '@/lib/economy/rbx'
 
 /**
  * POST /api/stripe/create-checkout-session

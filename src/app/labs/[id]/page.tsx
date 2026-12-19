@@ -1,5 +1,5 @@
-import { Page } from '@/components/retro/Shell'
-import { LabDetailView } from '@/components/retro/LabsView'
+import { Page } from '@/components/retro/layout/Shell'
+import { LabDetailView } from '@/components/retro/social/LabsView'
 
 export default async function LabPostPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params

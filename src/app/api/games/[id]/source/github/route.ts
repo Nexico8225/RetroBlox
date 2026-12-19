@@ -1,8 +1,8 @@
 import { randomBytes } from 'crypto'
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { getUserFromReq } from '@/lib/auth'
-import { resolveGameUpload } from '@/lib/uploads'
+import { db } from '@/lib/db/db'
+import { getUserFromReq } from '@/lib/auth/auth'
+import { resolveGameUpload } from '@/lib/social/uploads'
 
 export const runtime = 'nodejs'
 export const maxDuration = 60

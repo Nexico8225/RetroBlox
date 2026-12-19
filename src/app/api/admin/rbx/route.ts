@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { getUserFromReq, isUserAdmin } from '@/lib/auth'
-import { ensurePackages, grantRbx } from '@/lib/rbx'
-import { paymentsMode } from '@/lib/stripe'
+import { db } from '@/lib/db/db'
+import { getUserFromReq, isUserAdmin } from '@/lib/auth/auth'
+import { ensurePackages, grantRbx } from '@/lib/economy/rbx'
+import { paymentsMode } from '@/lib/economy/stripe'
 
 async function requireAdmin(req: NextRequest) {
   const user = await getUserFromReq(req)

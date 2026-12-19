@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { getUserFromReq, publicUser, isOnline } from '@/lib/auth'
+import { db } from '@/lib/db/db'
+import { getUserFromReq, publicUser, isOnline } from '@/lib/auth/auth'
 
 function getSimilarityScore(username: string, query: string): number {
   const u = username.toLowerCase()

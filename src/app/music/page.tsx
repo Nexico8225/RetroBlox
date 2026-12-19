@@ -1,7 +1,7 @@
 'use client'
 
-import { Page, Title } from '@/components/retro/Shell'
-import { MusicView } from '@/components/retro/MusicView'
+import { Page, Title } from '@/components/retro/layout/Shell'
+import { MusicView } from '@/components/retro/media/MusicView'
 
 export default function MusicPage() {
   return (

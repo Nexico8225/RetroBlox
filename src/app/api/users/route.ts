@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { publicUser } from '@/lib/auth'
+import { db } from '@/lib/db/db'
+import { publicUser } from '@/lib/auth/auth'
 
 // GET /api/users?limit=9 — PUBLIC: the most recently active blockheads
 // (used by the home page "Meet the Blockheads" strip for guests) + how many are online right now

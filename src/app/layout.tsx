@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
-import { Providers } from "@/components/retro/Providers";
+import { Providers } from "@/components/retro/layout/Providers";
 
 // Without this, phones render the page on a ~980px virtual canvas and everything
 // looks zoomed-out / cut off. This pins the layout to the real device width.

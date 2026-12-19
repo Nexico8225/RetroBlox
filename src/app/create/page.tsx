@@ -1,8 +1,8 @@
 'use client'
 
 import { Suspense } from 'react'
-import { Page, Title, BootScreen } from '@/components/retro/Shell'
-import { CreateView } from '@/components/retro/CreateView'
+import { Page, Title, BootScreen } from '@/components/retro/layout/Shell'
+import { CreateView } from '@/components/retro/games/CreateView'
 
 export default function CreatePage() {
   return (

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { getUserFromReq } from '@/lib/auth'
-import { notify, parseIdArray } from '@/lib/market'
+import { db } from '@/lib/db/db'
+import { getUserFromReq } from '@/lib/auth/auth'
+import { notify, parseIdArray } from '@/lib/economy/market'
 
 /**
  * GET  /api/market/[id] — one listing: item, seller, offers and the haggle chat.

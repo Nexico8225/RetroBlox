@@ -1,7 +1,7 @@
 'use client'
 
-import { Page, Title } from '@/components/retro/Shell'
-import { LabNewView } from '@/components/retro/LabsView'
+import { Page, Title } from '@/components/retro/layout/Shell'
+import { LabNewView } from '@/components/retro/social/LabsView'
 
 export default function LabNewPage() {
   return (

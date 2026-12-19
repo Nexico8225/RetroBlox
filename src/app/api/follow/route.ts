@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { getUserFromReq, publicUser } from '@/lib/auth'
+import { db } from '@/lib/db/db'
+import { getUserFromReq, publicUser } from '@/lib/auth/auth'
 
 // POST /api/follow — { userId } toggles follow, or { userId, action: 'follow'|'unfollow' }
 export async function POST(req: NextRequest) {

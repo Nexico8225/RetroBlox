@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
+import { db } from '@/lib/db/db'
 
 // "1" -> Game ID #1; cuid keeps working (same resolver the game routes use)
 async function resolveGameParam(raw: string): Promise<string | null> {

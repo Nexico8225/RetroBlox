@@ -5,13 +5,13 @@
    land on a profile, and send a trade request from there. No query shows
    the newest members so the page is never an empty wall. */
 
-import { Page } from '@/components/retro/Shell'
+import { Page } from '@/components/retro/layout/Shell'
 import { Suspense, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { api, useRetro } from '@/lib/store'
-import { Avatar } from '@/components/retro/Shell'
-import { FxText } from '@/lib/textfx'
+import { api, useRetro } from '@/lib/economy/store'
+import { Avatar } from '@/components/retro/layout/Shell'
+import { FxText } from '@/lib/ui/textfx'
 
 interface UserRow {
   id: string

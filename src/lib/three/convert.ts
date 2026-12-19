@@ -355,7 +355,7 @@ export async function fileToGlb(file: File, opts?: { keepAnimations?: boolean })
 
   if (name.endsWith('.rbxm') || name.endsWith('.rbxmx')) {
     try {
-      const { parseRbxAnimationFile } = await import('@/lib/rbxAnimParser')
+      const { parseRbxAnimationFile } = await import('@/lib/avatar/rbxAnimParser')
       const animData = await parseRbxAnimationFile(file)
       if (animData && animData.threeClip) {
         const root = new THREE.Group()

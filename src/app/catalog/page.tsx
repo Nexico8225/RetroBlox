@@ -1,5 +1,5 @@
-import { Page, Title } from '@/components/retro/Shell'
-import { CatalogView } from '@/components/retro/CatalogView'
+import { Page, Title } from '@/components/retro/layout/Shell'
+import { CatalogView } from '@/components/retro/avatar/CatalogView'
 
 /** /catalog — the UGC marketplace. ?type=hat / ?q=wizard preselect the filters
  *  (the item page's breadcrumb deep-links here). */

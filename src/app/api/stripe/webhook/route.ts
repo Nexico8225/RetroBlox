@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import type Stripe from 'stripe'
-import { db } from '@/lib/db'
-import { getStripe, webhookSecret } from '@/lib/stripe'
-import { grantRbx, debitRbx } from '@/lib/rbx'
-import { regionalTixBonusRate } from '@/lib/regional-tix'
+import { db } from '@/lib/db/db'
+import { getStripe, webhookSecret } from '@/lib/economy/stripe'
+import { grantRbx, debitRbx } from '@/lib/economy/rbx'
+import { regionalTixBonusRate } from '@/lib/economy/regional-tix'
 
 /**
  * POST /api/stripe/webhook — THE authority for granting RBX.

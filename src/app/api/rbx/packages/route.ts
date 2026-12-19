@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { ensurePackages } from '@/lib/rbx'
-import { paymentsMode, getStripe } from '@/lib/stripe'
+import { db } from '@/lib/db/db'
+import { ensurePackages } from '@/lib/economy/rbx'
+import { paymentsMode, getStripe } from '@/lib/economy/stripe'
 
 /**
  * GET /api/rbx/packages — the active RBX packages for the store.

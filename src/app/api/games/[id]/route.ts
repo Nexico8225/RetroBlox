@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { getUserFromReq } from '@/lib/auth'
-import { saveUpload, resolveUpload, resolveGameUpload, resolveUgcUpload } from '@/lib/uploads'
-import { ensureGameSeq } from '@/lib/seq'
+import { db } from '@/lib/db/db'
+import { getUserFromReq } from '@/lib/auth/auth'
+import { saveUpload, resolveUpload, resolveGameUpload, resolveUgcUpload } from '@/lib/social/uploads'
+import { ensureGameSeq } from '@/lib/auth/seq'
 
 export const maxDuration = 60
 export const dynamic = 'force-dynamic'

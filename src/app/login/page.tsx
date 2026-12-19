@@ -3,9 +3,9 @@
 import { Suspense, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useSearchParams } from 'next/navigation'
-import { useRetro } from '@/lib/store'
-import { BootScreen, Title } from '@/components/retro/Shell'
-import { SignInView } from '@/components/retro/AuthPages'
+import { useRetro } from '@/lib/economy/store'
+import { BootScreen, Title } from '@/components/retro/layout/Shell'
+import { SignInView } from '@/components/retro/layout/AuthPages'
 
 export default function LoginPage() {
   return (

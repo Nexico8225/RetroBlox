@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { getUserFromReq, isUserAdmin } from '@/lib/auth'
+import { db } from '@/lib/db/db'
+import { getUserFromReq, isUserAdmin } from '@/lib/auth/auth'
 import type { Prisma } from '@prisma/client'
 
 /**

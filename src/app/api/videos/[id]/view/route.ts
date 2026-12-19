@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
+import { db } from '@/lib/db/db'
 
 // POST /api/videos/[id]/view — count a watch (client guards per session)
 export async function POST(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {

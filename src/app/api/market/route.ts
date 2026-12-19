@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { getUserFromReq } from '@/lib/auth'
-import { MarketError, moveTix, transferItem, pricePoint, notify, paidByOwner, resaleValue, parseIdArray, assertOwnsAll } from '@/lib/market'
+import { db } from '@/lib/db/db'
+import { getUserFromReq } from '@/lib/auth/auth'
+import { MarketError, moveTix, transferItem, pricePoint, notify, paidByOwner, resaleValue, parseIdArray, assertOwnsAll } from '@/lib/economy/market'
 
 /**
  * GET /api/market                — everything active on the resale market

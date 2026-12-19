@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
-import { getUserFromReq } from '@/lib/auth'
-import { bumpStats } from '@/lib/stats'
+import { db } from '@/lib/db/db'
+import { getUserFromReq } from '@/lib/auth/auth'
+import { bumpStats } from '@/lib/db/stats'
 
 // Called right before the file is fetched for a Download / Re-Download.
 // "Play now" does NOT hit this (opening an already-owned file is free!).
