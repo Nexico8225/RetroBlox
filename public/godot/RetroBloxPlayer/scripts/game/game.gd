@@ -1301,6 +1301,8 @@ func _bind_or_build_center_cursor() -> void:
 
 
 func _notify(text: String, with_sound := false) -> void:
+	if text.begins_with("Picked up ") or text.begins_with("Equipped ") or text.contains("Backpack"):
+		return
 	if _toast_box == null or not is_instance_valid(_toast_box):
 		return
 	var pill := PanelContainer.new()
