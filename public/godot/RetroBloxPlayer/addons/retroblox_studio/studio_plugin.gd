@@ -418,6 +418,23 @@ func _get_rbx_icon(rbx_name: String, fallback_name: String) -> Texture2D:
 	return fb
 
 
+func _find_node_by_class(node: Node, target_class: String) -> Node:
+	if node.get_class() == target_class:
+		return node
+	for ch in node.get_children():
+		var found := _find_node_by_class(ch, target_class)
+		if found != null:
+			return found
+	return null
+
+
+func _find_3d_editor_root() -> Node:
+	var base := get_editor_interface().get_base_control()
+	if base == null:
+		return null
+	return _find_node_by_class(base, "Node3DEditor")
+
+
 func _find_button_by_a11y(node: Node, target_name: String) -> Button:
 	if node is Button and (node as Button).accessibility_name == target_name:
 		return node as Button
@@ -429,10 +446,12 @@ func _find_button_by_a11y(node: Node, target_name: String) -> Button:
 
 
 func _activate_transform_tool(mode_name: String) -> void:
-	var base := get_editor_interface().get_base_control()
-	if base == null:
+	var ed3d := _find_3d_editor_root()
+	if ed3d == null:
+		ed3d = get_editor_interface().get_base_control()
+	if ed3d == null:
 		return
-	var btn := _find_button_by_a11y(base, mode_name)
+	var btn := _find_button_by_a11y(ed3d, mode_name)
 	if btn != null:
 		btn.button_pressed = true
 		btn.pressed.emit()
@@ -929,17 +948,17 @@ func _mount_ribbon_at_top() -> void:
 func _move_godot_3d_toolbar_into_ribbon() -> void:
 	if _ribbon_root == null or not is_instance_valid(_ribbon_root):
 		return
-	var base := get_editor_interface().get_base_control()
-	if base == null:
+	var ed3d := _find_3d_editor_root()
+	if ed3d == null:
 		return
-	var move_btn := _find_button_by_a11y(base, "Move Mode")
+	var move_btn := _find_button_by_a11y(ed3d, "Move Mode")
 	if move_btn == null:
 		return
-	# Walk up to Godot's HFlowContainer (main_flow) holding Move/Rotate/Scale/Select/Snap/Sun/Env/Transform/View
+	# Walk up ONLY inside Node3DEditor to its HFlowContainer (main_flow)
 	var cur: Node = move_btn
 	var main_flow: Control = null
 	var old_margin: Control = null
-	while cur != null and cur != base:
+	while cur != null and cur != ed3d:
 		if cur is HFlowContainer:
 			main_flow = cur as Control
 			if cur.get_parent() is MarginContainer:
