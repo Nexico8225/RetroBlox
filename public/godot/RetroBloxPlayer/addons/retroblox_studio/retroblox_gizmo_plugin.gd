@@ -230,4 +230,4 @@ func _redraw(gizmo: EditorNode3DGizmo) -> void:
 		center + Vector3(0, 0, hs.z),
 		center + Vector3(0, 0, -hs.z),
 	])
-	gizmo.add_handles(handles, get_material("rbx_handle", gizmo), PackedInt32Array())
+	gizmo.add_handles(handles, get_material("rbx_handle", gizmo), PackedInt32Array([0, 1, 2, 3, 4, 5]))

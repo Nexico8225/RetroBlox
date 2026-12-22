@@ -454,7 +454,6 @@ func _activate_transform_tool(mode_name: String) -> void:
 		return
 	var btn := _find_button_by_a11y(ed3d, mode_name)
 	if btn != null:
-		btn.button_pressed = true
 		btn.pressed.emit()
 		return
 	match mode_name:
