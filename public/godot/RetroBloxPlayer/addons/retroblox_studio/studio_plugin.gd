@@ -911,9 +911,47 @@ func _mount_ribbon_at_top() -> void:
 			if ch is VBoxContainer and ch.get_child_count() >= 2:
 				ch.add_child(_ribbon_root)
 				ch.move_child(_ribbon_root, 1)
+				call_deferred("_move_godot_3d_toolbar_into_ribbon")
 				return
 	add_control_to_container(CONTAINER_SPATIAL_EDITOR_MENU, _ribbon_root)
 	_toolbar = _ribbon_root
+
+
+func _move_godot_3d_toolbar_into_ribbon() -> void:
+	if _ribbon_root == null or not is_instance_valid(_ribbon_root):
+		return
+	var base := get_editor_interface().get_base_control()
+	if base == null:
+		return
+	var move_btn := _find_button_by_a11y(base, "Move Mode")
+	if move_btn == null:
+		return
+	# Walk up to Godot's HFlowContainer (main_flow) holding Move/Rotate/Scale/Select/Snap/Sun/Env/Transform/View
+	var cur: Node = move_btn
+	var main_flow: Control = null
+	var old_margin: Control = null
+	while cur != null and cur != base:
+		if cur is HFlowContainer:
+			main_flow = cur as Control
+			if cur.get_parent() is MarginContainer:
+				old_margin = cur.get_parent() as Control
+			break
+		cur = cur.get_parent()
+	if main_flow == null:
+		return
+	if _ribbon_root.get_child_count() > 0 and _ribbon_root.get_child(0) is VBoxContainer:
+		var vbox := _ribbon_root.get_child(0) as VBoxContainer
+		var holder := HBoxContainer.new()
+		holder.alignment = BoxContainer.ALIGNMENT_CENTER
+		holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		holder.name = "MovedGodot3DToolbar"
+		vbox.add_child(holder)
+		main_flow.reparent(holder)
+		main_flow.show()
+		main_flow.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		if old_margin != null:
+			old_margin.visible = false
+			old_margin.custom_minimum_size = Vector2.ZERO
 
 
 func _expand_spatial_menu_container() -> void:
