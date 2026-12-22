@@ -550,6 +550,7 @@ func _on_ribbon_color_changed(col: Color) -> void:
 					m.material_override = sm
 				elif mat is ShaderMaterial:
 					var shm := (mat as ShaderMaterial).duplicate() as ShaderMaterial
+					shm.set_shader_parameter("albedo", col)
 					shm.set_shader_parameter("base_color", col)
 					shm.set_shader_parameter("albedo_color", col)
 					shm.set_shader_parameter("tint", col)

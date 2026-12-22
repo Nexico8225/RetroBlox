@@ -54,17 +54,17 @@ static func render(host: Node, api, payload: Dictionary, headshot := false) -> T
         e.background_color = Color(0, 0, 0, 0)
         e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
         e.ambient_light_color = Color(0.9, 0.93, 1.0)
-        e.ambient_light_energy = 0.85
+        e.ambient_light_energy = 0.42
         env.environment = e
         vp.add_child(env)
 
         var key := DirectionalLight3D.new()
         key.rotation_degrees = Vector3(-32, 152, 0)   # front-left-top key (the rig faces -Z)
-        key.light_energy = 1.2
+        key.light_energy = 0.70
         vp.add_child(key)
         var fill := DirectionalLight3D.new()
         fill.rotation_degrees = Vector3(-12, -28, 0)  # soft back-right rim fill
-        fill.light_energy = 0.5
+        fill.light_energy = 0.25
         vp.add_child(fill)
 
         var cam := Camera3D.new()

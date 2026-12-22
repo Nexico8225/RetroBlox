@@ -43,7 +43,7 @@ func _ready() -> void:
 	e.background_color = Color(0, 0, 0, 0)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.92, 0.94, 1.0)
-	e.ambient_light_energy = 0.85
+	e.ambient_light_energy = 0.42
 	env.environment = e
 	_vp.add_child(env)
 
@@ -54,12 +54,12 @@ func _ready() -> void:
 
 	var key := DirectionalLight3D.new()
 	key.rotation_degrees = Vector3(-24, 28, 0)
-	key.light_energy = 1.1
+	key.light_energy = 0.68
 	_cam.add_child(key)
 
 	var fill := DirectionalLight3D.new()
 	fill.rotation_degrees = Vector3(-10, 150, 0)
-	fill.light_energy = 0.45
+	fill.light_energy = 0.24
 	_cam.add_child(fill)
 
 	_update_camera()

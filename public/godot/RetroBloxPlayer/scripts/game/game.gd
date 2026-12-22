@@ -3059,7 +3059,6 @@ func _on_player_item_picked_up(item_data: Dictionary) -> void:
 	var sfx_node: Node = get_node_or_null("/root/Sfx")
 	if sfx_node != null and sfx_node.has_method("play_click"):
 		sfx_node.call("play_click")
-	_notify("Picked up %s! (Press ',' for Backpack)" % String(item_data.get("name", "Item")), false)
 
 
 func _ensure_default_item_spawners(world_node: Node3D) -> void:
