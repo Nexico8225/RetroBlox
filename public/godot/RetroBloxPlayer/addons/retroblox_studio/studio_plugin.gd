@@ -128,12 +128,13 @@ func _enter_tree() -> void:
 			_builder_panel.name = "BuildersUI"
 			add_control_to_dock(DOCK_SLOT_RIGHT_UL, _builder_panel)
 
-	# Roblox Studio blue selection box + 6-face handles gizmo
+	# Roblox Studio blue selection box + draggable 6-face single-sided Scale handles
 	if ResourceLoader.exists("res://addons/retroblox_studio/retroblox_gizmo_plugin.gd"):
 		var gz_scr: Script = load("res://addons/retroblox_studio/retroblox_gizmo_plugin.gd") as Script
 		if gz_scr != null:
 			_gizmo_plugin = gz_scr.new() as EditorNode3DGizmoPlugin
 			if _gizmo_plugin != null:
+				_gizmo_plugin.set("plugin_ref", self)
 				add_node_3d_gizmo_plugin(_gizmo_plugin)
 
 	# Custom Nodes Library
@@ -976,6 +977,8 @@ func _move_godot_3d_toolbar_into_ribbon() -> void:
 		if old_margin != null:
 			old_margin.visible = false
 			old_margin.custom_minimum_size = Vector2.ZERO
+	# Default to pure Move Mode (NOT combined Move+Rotate Transform Mode)
+	call_deferred("_activate_transform_tool", "Move Mode")
 
 
 func _expand_spatial_menu_container() -> void:
