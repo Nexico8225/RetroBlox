@@ -44,10 +44,19 @@ const RBX_FS_MENU_ID: int = 998822
 var _snap_enabled: bool = true
 var _move_snap_studs: float = 1.0
 var _scale_snap_studs: float = 0.5
+var _rotate_snap_deg: float = 15.0
+
+var _ribbon_root: PanelContainer = null
+var _ribbon_tabs: Dictionary = {}
+var _ribbon_pages: Dictionary = {}
+var _ribbon_active_tab: String = "Home"
+var _main_scene_status_btn: Button = null
+var _last_rotations: Dictionary = {}
 
 var _snap_toggle_btn: Button
 var _move_snap_spin: SpinBox
 var _scale_snap_spin: SpinBox
+var _rotate_snap_spin: SpinBox
 var _scene_tree_control: Tree = null
 var _last_positions: Dictionary = {}
 
@@ -185,7 +194,12 @@ func _exit_tree() -> void:
 		_custom_nodes_dialog.queue_free()
 		_custom_nodes_dialog = null
 	set_all_workspace_nodes_hidden(false)
-	if _toolbar != null:
+	if _ribbon_root != null and is_instance_valid(_ribbon_root):
+		if _ribbon_root.get_parent() != null:
+			_ribbon_root.get_parent().remove_child(_ribbon_root)
+		_ribbon_root.queue_free()
+		_ribbon_root = null
+	if _toolbar != null and is_instance_valid(_toolbar):
 		remove_control_from_container(CONTAINER_SPATIAL_EDITOR_MENU, _toolbar)
 		_toolbar.queue_free()
 		_toolbar = null
@@ -298,6 +312,17 @@ func _apply_move_and_scale_snap(n3: Node3D, mouse_down: bool) -> void:
 			if not n3.scale.is_equal_approx(Vector3(sx, sy, sz)):
 				n3.scale = Vector3(sx, sy, sz)
 
+	if _rotate_snap_deg > 0.0:
+		var rkey: int = n3.get_instance_id()
+		var cur_r: Vector3 = n3.rotation_degrees
+		var prev_r: Vector3 = _last_rotations.get(rkey, cur_r)
+		if not cur_r.is_equal_approx(prev_r):
+			var rx: float = snappedf(cur_r.x, _rotate_snap_deg) if absf(cur_r.x - prev_r.x) > 0.05 else cur_r.x
+			var ry: float = snappedf(cur_r.y, _rotate_snap_deg) if absf(cur_r.y - prev_r.y) > 0.05 else cur_r.y
+			var rz: float = snappedf(cur_r.z, _rotate_snap_deg) if absf(cur_r.z - prev_r.z) > 0.05 else cur_r.z
+			n3.rotation_degrees = Vector3(rx, ry, rz)
+			_last_rotations[rkey] = n3.rotation_degrees
+
 
 func _register_custom_project_settings() -> void:
 	_set_setting_default("player/movement/walk_speed", 16.0, TYPE_FLOAT, PROPERTY_HINT_RANGE, "1,200,1")
@@ -331,114 +356,135 @@ func _set_setting_default(name: String, default_value: Variant, type: int, hint:
 	ProjectSettings.add_property_info(info)
 
 
-func _create_toolbar() -> void:
-	var outer: HBoxContainer = HBoxContainer.new()
-	outer.name = "RetroBloxToolbar"
-	outer.custom_minimum_size = Vector2(390, 30)
-	outer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	outer.add_theme_constant_override("separation", 3)
+func _make_ribbon_style(bg: Color, radius: int = 4, border: Color = Color(0, 0, 0, 0)) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.set_corner_radius_all(radius)
+	if border.a > 0.0:
+		sb.set_border_width_all(1)
+		sb.border_color = border
+	sb.content_margin_left = 10
+	sb.content_margin_right = 10
+	sb.content_margin_top = 4
+	sb.content_margin_bottom = 4
+	return sb
 
-	outer.add_child(VSeparator.new())
 
-	# Put Toolbox and +Publish FIRST so they are always immediately visible and clickable!
-	var tb_btn: Button = Button.new()
-	tb_btn.text = "Toolbox"
-	tb_btn.tooltip_text = "Open the Resizable RetroBlox Toolbox (Models, Scripts, UI/GUIs, Folders)"
-	tb_btn.pressed.connect(_on_open_toolbox_window)
-	outer.add_child(tb_btn)
+func _get_ed_icon(icon_name: String) -> Texture2D:
+	var base := get_editor_interface().get_base_control()
+	if base != null and base.has_theme_icon(icon_name, "EditorIcons"):
+		return base.get_theme_icon(icon_name, "EditorIcons")
+	return null
 
-	var save_tb_btn: Button = Button.new()
-	save_tb_btn.text = "+Publish"
-	save_tb_btn.tooltip_text = "Publish any Model, Script, UI/GUI, or Folder from your Scene to the Toolbox"
-	save_tb_btn.pressed.connect(_on_save_selected_to_toolbox)
-	outer.add_child(save_tb_btn)
 
-	var folder_btn: Button = Button.new()
-	folder_btn.text = "+Folder"
-	folder_btn.tooltip_text = "Create a Folder or Group selected nodes into a Folder (Roblox Explorer style)"
-	folder_btn.pressed.connect(_on_create_or_group_folder)
-	outer.add_child(folder_btn)
+func _make_ribbon_action_btn(label: String, icon_name: String, tip: String, cb: Callable) -> Button:
+	var b := Button.new()
+	b.text = label
+	b.tooltip_text = tip
+	b.flat = true
+	b.icon = _get_ed_icon(icon_name)
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	b.expand_icon = false
+	b.custom_minimum_size = Vector2(58, 50)
+	b.add_theme_font_size_override("font_size", 11)
+	b.add_theme_color_override("font_color", Color(0.92, 0.94, 0.97))
+	b.add_theme_stylebox_override("hover", _make_ribbon_style(Color(0.24, 0.25, 0.28), 5))
+	b.add_theme_stylebox_override("pressed", _make_ribbon_style(Color(0.18, 0.36, 0.56), 5))
+	b.pressed.connect(cb)
+	return b
 
-	_builder_btn = Button.new()
-	_builder_btn.text = "BuildersUI"
-	_builder_btn.tooltip_text = "Toggle ProBuilder-style BuildersUI Panel (Hotkey: B)"
-	_builder_btn.pressed.connect(_on_toggle_builder_panel)
-	outer.add_child(_builder_btn)
 
-	var cnodes_btn = Button.new()
-	cnodes_btn.text = "+Node"
-	cnodes_btn.tooltip_text = "Insert Custom Nodes (KillZone, JumpPad, RotatingPart, Shaker, PhantomCamera...)"
-	cnodes_btn.pressed.connect(_on_open_custom_nodes)
-	outer.add_child(cnodes_btn)
+func _make_ribbon_menu_btn(label: String, icon_name: String, tip: String) -> MenuButton:
+	var mb := MenuButton.new()
+	mb.text = label
+	mb.tooltip_text = tip
+	mb.flat = true
+	mb.icon = _get_ed_icon(icon_name)
+	mb.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mb.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	mb.expand_icon = false
+	mb.custom_minimum_size = Vector2(58, 50)
+	mb.add_theme_font_size_override("font_size", 11)
+	mb.add_theme_color_override("font_color", Color(0.92, 0.94, 0.97))
+	mb.add_theme_stylebox_override("hover", _make_ribbon_style(Color(0.24, 0.25, 0.28), 5))
+	mb.add_theme_stylebox_override("pressed", _make_ribbon_style(Color(0.18, 0.36, 0.56), 5))
+	return mb
 
-	var perf_menu = MenuButton.new()
-	perf_menu.text = "Perf"
-	perf_menu.tooltip_text = "Editor Scalability & Toaster Optimization (Epic -> Low Mode)"
-	var pf_pop = perf_menu.get_popup()
-	pf_pop.add_item("Quality: Epic (Ultra)", 0)
-	pf_pop.add_item("Quality: High (Standard)", 1)
-	pf_pop.add_item("Quality: Medium (Balanced)", 2)
-	pf_pop.add_item("Quality: Low (Toaster / Old PC Mode)", 3)
-	pf_pop.add_separator()
-	pf_pop.add_item("Toggle In-Editor Occlusion Culling", 10)
-	pf_pop.add_item("Toggle Low-Processor Mode (Quiet / Cool)", 11)
-	pf_pop.add_item("Set Max FPS: 30", 20)
-	pf_pop.add_item("Set Max FPS: 60", 21)
-	pf_pop.add_item("Set Max FPS: Uncapped (144)", 22)
-	pf_pop.add_separator()
-	pf_pop.add_item("Generate Scene Occluders for Occlusion Culling", 30)
-	pf_pop.id_pressed.connect(_on_perf_menu_selected)
-	outer.add_child(perf_menu)
 
-	var left_scroll_btn: Button = Button.new()
-	left_scroll_btn.text = "<"
-	left_scroll_btn.tooltip_text = "Scroll toolbar left (or use mouse wheel)"
-	left_scroll_btn.custom_minimum_size = Vector2(22, 26)
-	outer.add_child(left_scroll_btn)
+func _switch_ribbon_tab(tab_name: String) -> void:
+	_ribbon_active_tab = tab_name
+	for k in _ribbon_pages.keys():
+		var pg: Control = _ribbon_pages[k] as Control
+		if pg != null:
+			pg.visible = (String(k) == tab_name)
+	for k in _ribbon_tabs.keys():
+		var tb: Button = _ribbon_tabs[k] as Button
+		if tb != null:
+			var active := (String(k) == tab_name)
+			tb.add_theme_stylebox_override(
+				"normal",
+				_make_ribbon_style(Color(0.23, 0.24, 0.27) if active else Color(0, 0, 0, 0), 6)
+			)
+			tb.add_theme_color_override(
+				"font_color",
+				Color(1.0, 1.0, 1.0) if active else Color(0.75, 0.78, 0.82)
+			)
 
-	_toolbar_scroll = ScrollContainer.new()
-	# SCROLL_MODE_SHOW_NEVER prevents the horizontal scrollbar from ever overlapping button text!
-	_toolbar_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	_toolbar_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_toolbar_scroll.custom_minimum_size = Vector2(220, 30)
-	_toolbar_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	outer.add_child(_toolbar_scroll)
 
-	var right_scroll_btn: Button = Button.new()
-	right_scroll_btn.text = ">"
-	right_scroll_btn.tooltip_text = "Scroll toolbar right (or use mouse wheel)"
-	right_scroll_btn.custom_minimum_size = Vector2(22, 26)
-	outer.add_child(right_scroll_btn)
+func _on_set_main_scene_pressed() -> void:
+	var root := get_editor_interface().get_edited_scene_root()
+	if root == null:
+		push_warning("RetroBlox Studio: Open and save a scene first before setting it as the Main Scene.")
+		return
+	var scene_path := root.scene_file_path
+	if scene_path.is_empty():
+		push_warning("RetroBlox Studio: Save the current scene first (Ctrl+S), then click Set Main Scene.")
+		return
+	ProjectSettings.set_setting("application/run/main_scene", scene_path)
+	var err := ProjectSettings.save()
+	if err == OK:
+		print("RetroBlox Studio: Main Scene set to ", scene_path)
+		if _main_scene_status_btn != null:
+			_main_scene_status_btn.tooltip_text = "Main Scene: " + scene_path
+			_main_scene_status_btn.text = "Main: OK"
+	else:
+		push_error("RetroBlox Studio: Failed to save project.godot (err %d)" % err)
 
-	left_scroll_btn.pressed.connect(func() -> void:
-		if _toolbar_scroll != null:
-			_toolbar_scroll.scroll_horizontal = maxi(0, _toolbar_scroll.scroll_horizontal - 140)
-	)
-	right_scroll_btn.pressed.connect(func() -> void:
-		if _toolbar_scroll != null:
-			_toolbar_scroll.scroll_horizontal += 140
-	)
-	_toolbar_scroll.gui_input.connect(func(ev: InputEvent) -> void:
-		if ev is InputEventMouseButton and ev.is_pressed():
-			var mb := ev as InputEventMouseButton
-			if mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_LEFT]:
-				_toolbar_scroll.scroll_horizontal = maxi(0, _toolbar_scroll.scroll_horizontal - 60)
-				_toolbar_scroll.accept_event()
-			elif mb.button_index in [MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_RIGHT]:
-				_toolbar_scroll.scroll_horizontal += 60
-				_toolbar_scroll.accept_event()
-	)
 
-	var inner: HBoxContainer = HBoxContainer.new()
-	inner.add_theme_constant_override("separation", 4)
-	_toolbar_scroll.add_child(inner)
-	_toolbar = inner
+func _on_ribbon_color_changed(col: Color) -> void:
+	var sel := get_editor_interface().get_selection()
+	if sel == null:
+		return
+	for node in sel.get_selected_nodes():
+		if node is Node3D:
+			_unlink_single_part(node)
+			var targets: Array[MeshInstance3D] = []
+			if node is MeshInstance3D:
+				targets.append(node as MeshInstance3D)
+			var mi := node.get_node_or_null("MeshInstance3D") as MeshInstance3D
+			if mi != null:
+				targets.append(mi)
+			for m in targets:
+				var mat := m.material_override
+				if mat == null and m.mesh != null and m.mesh.get_surface_count() > 0:
+					mat = m.get_active_material(0)
+				if mat is StandardMaterial3D:
+					var sm := (mat as StandardMaterial3D).duplicate() as StandardMaterial3D
+					sm.albedo_color = col
+					m.material_override = sm
+				elif mat is ShaderMaterial:
+					var shm := (mat as ShaderMaterial).duplicate() as ShaderMaterial
+					shm.set_shader_parameter("base_color", col)
+					shm.set_shader_parameter("albedo_color", col)
+					m.material_override = shm
+				else:
+					var nm := StandardMaterial3D.new()
+					nm.albedo_color = col
+					m.material_override = nm
 
-	# 1. + Part Dropdown
-	var part_menu: MenuButton = MenuButton.new()
-	part_menu.text = "+Part"
-	part_menu.tooltip_text = "Insert a Part inside the selected node at the 3D camera look point"
-	var popup: PopupMenu = part_menu.get_popup()
+
+func _populate_part_popup(popup: PopupMenu) -> void:
 	popup.add_item("Block (4 x 1.2 x 2)", 0)
 	popup.add_item("Brick (4 x 2 x 2)", 1)
 	popup.add_item("Small Brick (2 x 1 x 1)", 7)
@@ -458,45 +504,37 @@ func _create_toolbar() -> void:
 	popup.add_separator()
 	popup.add_item("Truss / Ladder (3 x 20 x 0.8)", 6)
 	popup.id_pressed.connect(_on_part_selected)
-	_toolbar.add_child(part_menu)
 
-	# 2. + Gear Spawner Dropdown
-	var item_menu: MenuButton = MenuButton.new()
-	item_menu.text = "+Gear"
-	item_menu.tooltip_text = "Insert an editable Item Spawner pad at the 3D camera look point"
-	var ipop: PopupMenu = item_menu.get_popup()
-	ipop.add_item("Random Gear Spawner (Cycles res://gears/)", 0)
+
+func _populate_gear_popup(ipop: PopupMenu) -> void:
+	ipop.add_item("Random Gear Spawner", 0)
 	ipop.add_separator()
 	ipop.add_item("Speed Coil Spawner", 1)
 	ipop.add_item("Gravity Coil Spawner", 2)
-	ipop.add_item("Fusion Coil (Speed + Gravity) Spawner", 3)
+	ipop.add_item("Fusion Coil Spawner", 3)
 	ipop.add_item("Heal Coil Spawner", 4)
-	ipop.add_item("Linked Sword (With Lunge) Spawner", 5)
-	ipop.add_item("Flame Sword (Burns Enemies) Spawner", 6)
-	ipop.add_item("Slow Sword (Slows Enemies) Spawner", 7)
-	ipop.add_item("Super Sword (Huge Fast Lunge) Spawner", 8)
-	ipop.add_item("Swelling Ball (Hold to Grow) Spawner", 9)
+	ipop.add_item("Linked Sword Spawner", 5)
+	ipop.add_item("Flame Sword Spawner", 6)
+	ipop.add_item("Slow Sword Spawner", 7)
+	ipop.add_item("Super Sword Spawner", 8)
+	ipop.add_item("Swelling Ball Spawner", 9)
 	ipop.add_item("Healing Potion Spawner", 10)
 	ipop.add_item("Big Head Potion Spawner", 11)
 	ipop.add_item("Flying Carpet Spawner", 12)
-	ipop.add_item("Hyperlaser Gun (Slow Insta-Kill Orb) Spawner", 13)
+	ipop.add_item("Hyperlaser Gun Spawner", 13)
 	ipop.add_item("Rocket Launcher Spawner", 14)
 	ipop.add_item("Subspace Tripmine Spawner", 15)
-	ipop.add_item("Medkit (1 Use Fast Heal) Spawner", 16)
-	ipop.add_item("Hamburger (3 Uses Heal) Spawner", 17)
-	ipop.add_item("Spicy Sauce (3x Speed + Fire) Spawner", 18)
-	ipop.add_item("Bloxy Cola (Speed + Lunge Boost) Spawner", 19)
+	ipop.add_item("Medkit Spawner", 16)
+	ipop.add_item("Hamburger Spawner", 17)
+	ipop.add_item("Spicy Sauce Spawner", 18)
+	ipop.add_item("Bloxy Cola Spawner", 19)
 	ipop.add_item("Classic Timebomb Spawner", 20)
 	ipop.add_separator()
 	ipop.add_item("Spawn All 20 Gears in World", 99)
 	ipop.id_pressed.connect(_on_item_spawner_selected)
-	_toolbar.add_child(item_menu)
 
-	# 3. Surface Studs Dropdown
-	var studs_menu: MenuButton = MenuButton.new()
-	studs_menu.text = "Studs"
-	studs_menu.tooltip_text = "Toggle studs on Top, Bottom, Left, Right, or Full (All Sides) for selected parts"
-	var sp_pop: PopupMenu = studs_menu.get_popup()
+
+func _populate_studs_popup(sp_pop: PopupMenu) -> void:
 	sp_pop.add_item("Full Studs (All Sides: ON/OFF)", 0)
 	sp_pop.add_item("Top Studs (Toggle)", 1)
 	sp_pop.add_item("Bottom Studs (Toggle)", 2)
@@ -506,74 +544,9 @@ func _create_toolbar() -> void:
 	sp_pop.add_item("No Studs (Smooth Plastic)", 6)
 	sp_pop.add_item("Default (Top Studs Only)", 7)
 	sp_pop.id_pressed.connect(_on_surface_studs_selected)
-	_toolbar.add_child(studs_menu)
 
-	# 4. Unlink Data Button
-	var unlink_btn: Button = Button.new()
-	unlink_btn.text = "Unlink"
-	unlink_btn.tooltip_text = "Make Mesh, Material & Shape unique on selected nodes so changing color/size never affects duplicates"
-	unlink_btn.pressed.connect(_on_unlink_selected_pressed)
-	_toolbar.add_child(unlink_btn)
 
-	# 5. Snap Toggle + Editable Any-Number Move Snap & Scale Snap SpinBoxes
-	_snap_toggle_btn = Button.new()
-	_snap_toggle_btn.text = "Snap:ON"
-	_snap_toggle_btn.tooltip_text = "Toggle Builder Move & Scale Snapping"
-	_snap_toggle_btn.pressed.connect(_on_toggle_snap_pressed)
-	_toolbar.add_child(_snap_toggle_btn)
-
-	var mv_lbl: Label = Label.new()
-	mv_lbl.text = "Mv:"
-	mv_lbl.tooltip_text = "Move Snap in Studs (type any number: 0.001 to 100000, e.g. 0.1, 1, 200)"
-	_toolbar.add_child(mv_lbl)
-
-	_move_snap_spin = SpinBox.new()
-	_move_snap_spin.min_value = 0.001
-	_move_snap_spin.max_value = 100000.0
-	_move_snap_spin.step = 0.001
-	_move_snap_spin.custom_arrow_step = 0.25
-	_move_snap_spin.allow_greater = true
-	_move_snap_spin.value = _move_snap_studs
-	_move_snap_spin.tooltip_text = "Move Snap in Studs (type any number like 0.05, 1, 200)"
-	_move_snap_spin.custom_minimum_size = Vector2(68, 0)
-	_move_snap_spin.value_changed.connect(func(v: float) -> void: _move_snap_studs = maxf(0.001, v))
-	_toolbar.add_child(_move_snap_spin)
-
-	var sc_lbl: Label = Label.new()
-	sc_lbl.text = "Sc:"
-	sc_lbl.tooltip_text = "Scale Snap in Studs (type any number: 0.001 to 100000, e.g. 0.1, 0.5, 200)"
-	_toolbar.add_child(sc_lbl)
-
-	_scale_snap_spin = SpinBox.new()
-	_scale_snap_spin.min_value = 0.001
-	_scale_snap_spin.max_value = 100000.0
-	_scale_snap_spin.step = 0.001
-	_scale_snap_spin.custom_arrow_step = 0.25
-	_scale_snap_spin.allow_greater = true
-	_scale_snap_spin.value = _scale_snap_studs
-	_scale_snap_spin.tooltip_text = "Scale Snap in Studs (type any number like 0.1, 0.5, 200 — bakes on release so it never jumps!)"
-	_scale_snap_spin.custom_minimum_size = Vector2(68, 0)
-	_scale_snap_spin.value_changed.connect(func(v: float) -> void: _scale_snap_studs = maxf(0.001, v))
-	_toolbar.add_child(_scale_snap_spin)
-
-	# 6. Hide Selected in Hierarchy + Hider/Unhider Node Panel Button
-	var hide_sel_btn: Button = Button.new()
-	hide_sel_btn.text = "Hide"
-	hide_sel_btn.tooltip_text = "Hide selected node(s) in the Hierarchy panel (stays visible in the 3D game!)"
-	hide_sel_btn.pressed.connect(hide_selected_workspace_nodes)
-	_toolbar.add_child(hide_sel_btn)
-
-	var hider_btn: Button = Button.new()
-	hider_btn.text = "Hider"
-	hider_btn.tooltip_text = "Open Hider/Unhider Node panel to Hide All, Unhide All, or Hide/Unhide specific nodes in the Hierarchy"
-	hider_btn.pressed.connect(_on_open_hider_dialog)
-	_toolbar.add_child(hider_btn)
-
-	# 7. +Pad Interactive Pad Menu
-	var pad_menu: MenuButton = MenuButton.new()
-	pad_menu.text = "+Pad"
-	pad_menu.tooltip_text = "Insert an Interactive Gameplay Pad (Jump Pad, Speed Pad, Lava Pad, Ice Pad, Checkpoint, Heal Pad)"
-	var ppop: PopupMenu = pad_menu.get_popup()
+func _populate_pad_popup(ppop: PopupMenu) -> void:
 	ppop.add_item("Jump Pad (Yellow Bounce)", 0)
 	ppop.add_item("Speed Boost Pad (Blue Boost)", 1)
 	ppop.add_item("Lava Kill Pad (Red Hazard)", 2)
@@ -583,37 +556,240 @@ func _create_toolbar() -> void:
 	ppop.add_separator()
 	ppop.add_item("VIP GamePass Touch Pad (75 Tix Popup)", 6)
 	ppop.id_pressed.connect(_on_interactive_pad_selected)
-	_toolbar.add_child(pad_menu)
 
-	var export_pkg_btn: Button = Button.new()
-	export_pkg_btn.text = "Export .rbxpkg"
-	export_pkg_btn.tooltip_text = "Bundle active .tscn scene, scripts & GamePasses into a lightweight web/RAM .rbxpkg file for retro-blox.vercel.app"
-	export_pkg_btn.pressed.connect(_on_open_export_rbxpkg)
-	_toolbar.add_child(export_pkg_btn)
 
-	# 8. Lighting Button & Presets Menu
-	var lighting_btn: Button = Button.new()
-	lighting_btn.text = "Add Lighting"
-	lighting_btn.tooltip_text = "Add vibrant Roblox HD lighting to the scene (WorldEnvironment + Sun + SkyFillLight + glTF material fix)"
-	lighting_btn.pressed.connect(_on_add_lighting_to_scene_pressed)
-	_toolbar.add_child(lighting_btn)
+func _populate_perf_popup(pf_pop: PopupMenu) -> void:
+	pf_pop.add_item("Quality: Epic (Ultra)", 0)
+	pf_pop.add_item("Quality: High (Standard)", 1)
+	pf_pop.add_item("Quality: Medium (Balanced)", 2)
+	pf_pop.add_item("Quality: Low (Toaster / Old PC Mode)", 3)
+	pf_pop.add_separator()
+	pf_pop.add_item("Toggle In-Editor Occlusion Culling", 10)
+	pf_pop.add_item("Toggle Low-Processor Mode", 11)
+	pf_pop.add_item("Set Max FPS: 30", 20)
+	pf_pop.add_item("Set Max FPS: 60", 21)
+	pf_pop.add_item("Set Max FPS: Uncapped (144)", 22)
+	pf_pop.add_separator()
+	pf_pop.add_item("Generate Scene Occluders", 30)
+	pf_pop.id_pressed.connect(_on_perf_menu_selected)
 
-	_lighting_presets_btn = Button.new()
-	_lighting_presets_btn.text = "Lighting Presets"
-	_lighting_presets_btn.tooltip_text = "Browse visual Lighting Presets menu with thumbnails or upload your own"
-	_lighting_presets_btn.pressed.connect(_on_toggle_lighting_presets_menu)
-	_toolbar.add_child(_lighting_presets_btn)
 
-	# 9. Player Settings Button
-	var settings_btn: Button = Button.new()
-	settings_btn.text = "Settings"
-	settings_btn.tooltip_text = "Edit player walk speed, jump power, gravity, and health"
-	settings_btn.pressed.connect(_on_open_player_settings)
-	_toolbar.add_child(settings_btn)
+func _create_toolbar() -> void:
+	var root_panel := PanelContainer.new()
+	root_panel.name = "RetroBloxStudioRibbon"
+	root_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var root_bg := StyleBoxFlat.new()
+	root_bg.bg_color = Color(0.145, 0.149, 0.165)
+	root_bg.border_width_bottom = 1
+	root_bg.border_color = Color(0.08, 0.085, 0.095)
+	root_bg.content_margin_left = 8
+	root_bg.content_margin_right = 8
+	root_bg.content_margin_top = 4
+	root_bg.content_margin_bottom = 4
+	root_panel.add_theme_stylebox_override("panel", root_bg)
 
-	_toolbar = outer
-	add_control_to_container(CONTAINER_SPATIAL_EDITOR_MENU, _toolbar)
-	call_deferred("_expand_spatial_menu_container")
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 4)
+	root_panel.add_child(vbox)
+
+	# Row 1: Roblox Studio Ribbon Tabs (Home | Model | Avatar)
+	var tab_row := HBoxContainer.new()
+	tab_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	tab_row.add_theme_constant_override("separation", 8)
+	vbox.add_child(tab_row)
+
+	for tab_name in ["Home", "Model", "Avatar"]:
+		var tb := Button.new()
+		tb.text = tab_name
+		tb.flat = false
+		tb.custom_minimum_size = Vector2(78, 24)
+		tb.add_theme_font_size_override("font_size", 12)
+		tb.add_theme_stylebox_override("hover", _make_ribbon_style(Color(0.20, 0.21, 0.24), 6))
+		tb.pressed.connect(_switch_ribbon_tab.bind(tab_name))
+		tab_row.add_child(tb)
+		_ribbon_tabs[tab_name] = tb
+
+	# Row 2: Active Tab Content Pages
+	var pages_holder := Control.new()
+	pages_holder.custom_minimum_size = Vector2(0, 52)
+	pages_holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vbox.add_child(pages_holder)
+
+	# --- HOME TAB ---
+	var home_row := HBoxContainer.new()
+	home_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	home_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	home_row.add_theme_constant_override("separation", 4)
+	pages_holder.add_child(home_row)
+	_ribbon_pages["Home"] = home_row
+
+	var home_part := _make_ribbon_menu_btn("Part", "MeshInstance3D", "Insert a Roblox Part shape")
+	_populate_part_popup(home_part.get_popup())
+	home_row.add_child(home_part)
+
+	home_row.add_child(_make_ribbon_action_btn("Terrain", "GridMap", "Open BuildersUI / Level Builder (B)", _on_toggle_builder_panel))
+
+	var home_char := _make_ribbon_menu_btn("Character", "CharacterBody3D", "Spawn Gears & Character items")
+	_populate_gear_popup(home_char.get_popup())
+	home_row.add_child(home_char)
+
+	home_row.add_child(_make_ribbon_action_btn("GUI", "Control", "Insert Custom Nodes / UI / Triggers", _on_open_custom_nodes))
+	home_row.add_child(_make_ribbon_action_btn("Script", "Script", "Open Script Editor", func() -> void:
+		get_editor_interface().set_main_screen_editor("Script")
+	))
+	home_row.add_child(_make_ribbon_action_btn("Import 3D", "Load", "Export / Package .rbxpkg for RetroBlox", _on_open_export_rbxpkg))
+
+	home_row.add_child(VSeparator.new())
+
+	var home_mat := _make_ribbon_menu_btn("Material", "StandardMaterial3D", "Apply Studs / Smooth Plastic materials")
+	_populate_studs_popup(home_mat.get_popup())
+	home_row.add_child(home_mat)
+
+	var color_vb := VBoxContainer.new()
+	color_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	color_vb.custom_minimum_size = Vector2(58, 50)
+	var color_btn := ColorPickerButton.new()
+	color_btn.color = Color(0.64, 0.64, 0.65)
+	color_btn.custom_minimum_size = Vector2(36, 26)
+	color_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	color_btn.tooltip_text = "Change color of selected Part(s)"
+	color_btn.color_changed.connect(_on_ribbon_color_changed)
+	color_vb.add_child(color_btn)
+	var color_lbl := Label.new()
+	color_lbl.text = "Color"
+	color_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	color_lbl.add_theme_font_size_override("font_size", 11)
+	color_lbl.add_theme_color_override("font_color", Color(0.92, 0.94, 0.97))
+	color_vb.add_child(color_lbl)
+	home_row.add_child(color_vb)
+
+	home_row.add_child(_make_ribbon_action_btn("Group", "Folder", "Create Folder or Group selected nodes", _on_create_or_group_folder))
+	home_row.add_child(VSeparator.new())
+	home_row.add_child(_make_ribbon_action_btn("Toolbox", "AssetLib", "Open RetroBlox Cloud Toolbox", _on_open_toolbox_window))
+	home_row.add_child(_make_ribbon_action_btn("Publish", "ArrowUp", "Publish selected Model/Scene to Toolbox", _on_save_selected_to_toolbox))
+
+	_main_scene_status_btn = _make_ribbon_action_btn("Main Scene", "Play", "Set the currently open scene as the Main Scene when you hit Play", _on_set_main_scene_pressed)
+	home_row.add_child(_main_scene_status_btn)
+
+	# --- MODEL TAB ---
+	var model_row := HBoxContainer.new()
+	model_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	model_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	model_row.add_theme_constant_override("separation", 6)
+	pages_holder.add_child(model_row)
+	_ribbon_pages["Model"] = model_row
+
+	_snap_toggle_btn = _make_ribbon_action_btn("Snap:ON", "SnapGrid", "Toggle Move, Scale & Rotate Snapping", _on_toggle_snap_pressed)
+	model_row.add_child(_snap_toggle_btn)
+
+	var mv_lbl := Label.new()
+	mv_lbl.text = "Move:"
+	mv_lbl.add_theme_font_size_override("font_size", 11)
+	model_row.add_child(mv_lbl)
+	_move_snap_spin = SpinBox.new()
+	_move_snap_spin.min_value = 0.001
+	_move_snap_spin.max_value = 100000.0
+	_move_snap_spin.step = 0.001
+	_move_snap_spin.custom_arrow_step = 0.25
+	_move_snap_spin.allow_greater = true
+	_move_snap_spin.value = _move_snap_studs
+	_move_snap_spin.custom_minimum_size = Vector2(72, 28)
+	_move_snap_spin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_move_snap_spin.tooltip_text = "Move Snap in Studs"
+	_move_snap_spin.value_changed.connect(func(v: float) -> void: _move_snap_studs = maxf(0.001, v))
+	model_row.add_child(_move_snap_spin)
+
+	var sc_lbl := Label.new()
+	sc_lbl.text = "Scale:"
+	sc_lbl.add_theme_font_size_override("font_size", 11)
+	model_row.add_child(sc_lbl)
+	_scale_snap_spin = SpinBox.new()
+	_scale_snap_spin.min_value = 0.001
+	_scale_snap_spin.max_value = 100000.0
+	_scale_snap_spin.step = 0.001
+	_scale_snap_spin.custom_arrow_step = 0.25
+	_scale_snap_spin.allow_greater = true
+	_scale_snap_spin.value = _scale_snap_studs
+	_scale_snap_spin.custom_minimum_size = Vector2(72, 28)
+	_scale_snap_spin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_scale_snap_spin.tooltip_text = "Scale Snap in Studs (bakes on release)"
+	_scale_snap_spin.value_changed.connect(func(v: float) -> void: _scale_snap_studs = maxf(0.001, v))
+	model_row.add_child(_scale_snap_spin)
+
+	var rot_lbl := Label.new()
+	rot_lbl.text = "Rotate:"
+	rot_lbl.add_theme_font_size_override("font_size", 11)
+	model_row.add_child(rot_lbl)
+	_rotate_snap_spin = SpinBox.new()
+	_rotate_snap_spin.min_value = 0.1
+	_rotate_snap_spin.max_value = 180.0
+	_rotate_snap_spin.step = 1.0
+	_rotate_snap_spin.custom_arrow_step = 5.0
+	_rotate_snap_spin.value = _rotate_snap_deg
+	_rotate_snap_spin.custom_minimum_size = Vector2(68, 28)
+	_rotate_snap_spin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_rotate_snap_spin.tooltip_text = "Rotate Snap in Degrees (e.g. 15, 45, 90)"
+	_rotate_snap_spin.value_changed.connect(func(v: float) -> void: _rotate_snap_deg = maxf(0.1, v))
+	model_row.add_child(_rotate_snap_spin)
+
+	model_row.add_child(VSeparator.new())
+
+	var model_part := _make_ribbon_menu_btn("Part", "MeshInstance3D", "Insert a Part shape")
+	_populate_part_popup(model_part.get_popup())
+	model_row.add_child(model_part)
+
+	var pad_menu := _make_ribbon_menu_btn("+Pad", "CollisionShape3D", "Insert Interactive Gameplay Pad")
+	_populate_pad_popup(pad_menu.get_popup())
+	model_row.add_child(pad_menu)
+
+	model_row.add_child(_make_ribbon_action_btn("Unlink", "Unlinked", "Make Mesh/Material/Shape unique", _on_unlink_selected_pressed))
+	model_row.add_child(_make_ribbon_action_btn("Hide", "GuiVisibilityHidden", "Hide selected nodes in Explorer", hide_selected_workspace_nodes))
+	model_row.add_child(_make_ribbon_action_btn("Hider", "GuiVisibilityVisible", "Open Hider/Unhider Panel", _on_open_hider_dialog))
+	model_row.add_child(_make_ribbon_action_btn("Main Scene", "Play", "Set current scene as Main Scene", _on_set_main_scene_pressed))
+
+	# --- AVATAR TAB ---
+	var avatar_row := HBoxContainer.new()
+	avatar_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	avatar_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	avatar_row.add_theme_constant_override("separation", 6)
+	pages_holder.add_child(avatar_row)
+	_ribbon_pages["Avatar"] = avatar_row
+
+	var av_gear := _make_ribbon_menu_btn("+Gear", "ToolMove", "Spawn Gears")
+	_populate_gear_popup(av_gear.get_popup())
+	avatar_row.add_child(av_gear)
+
+	avatar_row.add_child(_make_ribbon_action_btn("Settings", "Tools", "Player WalkSpeed, JumpPower, Gravity & Health", _on_open_player_settings))
+	avatar_row.add_child(VSeparator.new())
+	avatar_row.add_child(_make_ribbon_action_btn("Lighting", "DirectionalLight3D", "Add Roblox HD Lighting", _on_add_lighting_to_scene_pressed))
+
+	_lighting_presets_btn = _make_ribbon_action_btn("Presets", "Environment", "Browse Lighting Presets", _on_toggle_lighting_presets_menu)
+	avatar_row.add_child(_lighting_presets_btn)
+
+	var perf_btn := _make_ribbon_menu_btn("Perf", "StatusSuccess", "Editor Quality & Toaster Mode")
+	_populate_perf_popup(perf_btn.get_popup())
+	avatar_row.add_child(perf_btn)
+
+	avatar_row.add_child(_make_ribbon_action_btn("Export", "Save", "Export .rbxpkg package", _on_open_export_rbxpkg))
+
+	_switch_ribbon_tab("Home")
+
+	_ribbon_root = root_panel
+	call_deferred("_mount_ribbon_at_top")
+
+
+func _mount_ribbon_at_top() -> void:
+	if _ribbon_root == null or not is_instance_valid(_ribbon_root):
+		return
+	var base := get_editor_interface().get_base_control()
+	if base != null:
+		for ch in base.get_children():
+			if ch is VBoxContainer and ch.get_child_count() >= 2:
+				ch.add_child(_ribbon_root)
+				ch.move_child(_ribbon_root, 1)
+				return
+	add_control_to_container(CONTAINER_SPATIAL_EDITOR_MENU, _ribbon_root)
+	_toolbar = _ribbon_root
 
 
 func _expand_spatial_menu_container() -> void:
