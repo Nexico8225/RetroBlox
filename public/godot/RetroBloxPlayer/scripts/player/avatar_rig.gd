@@ -291,10 +291,11 @@ func set_tshirt(tex: Texture2D) -> void:
 	var material := StandardMaterial3D.new()
 	material.albedo_texture = tex
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	material.roughness = 0.88
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	quad.material_override = material
-	var host: Node3D = _mounts[TORSO] if _mounts.size() > TORSO else self
+	var host: Node3D = parts[TORSO] if (parts.size() > TORSO and parts[TORSO] != null and is_instance_valid(parts[TORSO])) else (_mounts[TORSO] if _mounts.size() > TORSO else self)
 	host.add_child(quad)
 	quad.position = Vector3(0.0, 0.0, -torso_size.z * 0.5 - 0.015)
 	quad.rotation = Vector3(0.0, PI, 0.0)
@@ -320,10 +321,11 @@ func set_face(tex: Texture2D, face_scale: float) -> void:
 	var material := StandardMaterial3D.new()
 	material.albedo_texture = tex
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	material.roughness = 0.85
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	quad.material_override = material
-	var host: Node3D = _mounts[HEAD_INDEX] if _mounts.size() > HEAD_INDEX else self
+	var host: Node3D = parts[HEAD] if (parts.size() > HEAD and parts[HEAD] != null and is_instance_valid(parts[HEAD])) else (_mounts[HEAD_INDEX] if _mounts.size() > HEAD_INDEX else self)
 	host.add_child(quad)
 	var z_off: float = -head_size.z * 0.5 - 0.015
 	if _head_shape in ["sphere", "round", "perfection", "roundy"]:

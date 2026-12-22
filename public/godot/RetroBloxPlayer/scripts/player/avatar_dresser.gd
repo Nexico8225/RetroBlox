@@ -220,7 +220,11 @@ static func _apply_accessory(api, avatar_node, acc_id: String, custom_placement:
                                         target_part = int(avatar_node.get("TORSO")) if py < 3.8 else int(avatar_node.get("HEAD"))
 
         var target_parent: Node = avatar_node
-        if avatar_node.has_method("get_part_holder"):
+        if target_part == int(avatar_node.get("HEAD")) and avatar_node.has_method("get_part_mesh"):
+                var head_mesh: Node3D = avatar_node.call("get_part_mesh", target_part)
+                if head_mesh != null:
+                        target_parent = head_mesh
+        if target_parent == avatar_node and avatar_node.has_method("get_part_holder"):
                 var holder_node: Node3D = avatar_node.call("get_part_holder", target_part)
                 if holder_node != null:
                         target_parent = holder_node

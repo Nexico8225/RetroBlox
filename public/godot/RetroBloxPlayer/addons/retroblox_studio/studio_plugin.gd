@@ -45,6 +45,9 @@ var _snap_enabled: bool = true
 var _move_snap_studs: float = 1.0
 var _scale_snap_studs: float = 0.5
 var _rotate_snap_deg: float = 15.0
+var _was_mouse_down: bool = false
+var _gizmo_plugin: EditorNode3DGizmoPlugin = null
+var _rbx_icon_cache: Dictionary = {}
 
 var _ribbon_root: PanelContainer = null
 var _ribbon_tabs: Dictionary = {}
@@ -113,15 +116,22 @@ func _enter_tree() -> void:
 			_scalability = sc_scr.new()
 			_scalability.call("setup", self)
 
-	# Draggable & Resizable Builder UI (Cyclops & Retro Building)
+	# Dockable Builder UI (Cyclops & Retro Building)
 	if ResourceLoader.exists(BUILDER_DOCK_PATH):
 		var bd_scr: Script = load(BUILDER_DOCK_PATH) as Script
 		if bd_scr != null:
 			_builder_panel = bd_scr.new() as Control
 			_builder_panel.set("plugin", self)
-			base_ctrl.add_child(_builder_panel)
-			_builder_panel.position = Vector2(base_ctrl.size.x - 390, 80)
-			_builder_panel.hide()
+			_builder_panel.name = "BuildersUI"
+			add_control_to_dock(DOCK_SLOT_RIGHT_UL, _builder_panel)
+
+	# Roblox Studio blue selection box + 6-face handles gizmo
+	if ResourceLoader.exists("res://addons/retroblox_studio/retroblox_gizmo_plugin.gd"):
+		var gz_scr: Script = load("res://addons/retroblox_studio/retroblox_gizmo_plugin.gd") as Script
+		if gz_scr != null:
+			_gizmo_plugin = gz_scr.new() as EditorNode3DGizmoPlugin
+			if _gizmo_plugin != null:
+				add_node_3d_gizmo_plugin(_gizmo_plugin)
 
 	# Custom Nodes Library
 	if ResourceLoader.exists(CUSTOM_NODES_DIALOG_PATH):
@@ -187,7 +197,11 @@ func _exit_tree() -> void:
 	remove_tool_menu_item("RetroBlox Custom Nodes Library...")
 	remove_tool_menu_item("RetroBlox Generate Scene Occluders")
 	remove_tool_menu_item("RetroBlox Import Roblox Animation (.rbxm)...")
+	if _gizmo_plugin != null:
+		remove_node_3d_gizmo_plugin(_gizmo_plugin)
+		_gizmo_plugin = null
 	if _builder_panel != null:
+		remove_control_from_docks(_builder_panel)
 		_builder_panel.queue_free()
 		_builder_panel = null
 	if _custom_nodes_dialog != null:
@@ -229,7 +243,10 @@ func _exit_tree() -> void:
 
 
 func _process(_delta: float) -> void:
-	if not _snap_enabled:
+	var mouse_down: bool = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	var just_released: bool = _was_mouse_down and not mouse_down
+	_was_mouse_down = mouse_down
+	if not _snap_enabled or not just_released:
 		return
 	var fs: EditorFileSystem = get_editor_interface().get_resource_filesystem()
 	if fs != null and fs.is_scanning():
@@ -240,11 +257,10 @@ func _process(_delta: float) -> void:
 	var selected_nodes: Array[Node] = sel.get_selected_nodes()
 	if selected_nodes.is_empty():
 		return
-	var mouse_down: bool = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 	var scene_root: Node = get_tree().edited_scene_root
 	for node in selected_nodes:
 		if node is Node3D and node != scene_root and is_instance_valid(node):
-			_apply_move_and_scale_snap(node as Node3D, mouse_down)
+			_apply_move_and_scale_snap(node as Node3D, false)
 
 
 func _on_selection_changed() -> void:
@@ -377,16 +393,45 @@ func _get_ed_icon(icon_name: String) -> Texture2D:
 	return null
 
 
-func _make_ribbon_action_btn(label: String, icon_name: String, tip: String, cb: Callable) -> Button:
+func _get_rbx_icon(rbx_name: String, fallback_name: String) -> Texture2D:
+	if _rbx_icon_cache.has(rbx_name):
+		return _rbx_icon_cache[rbx_name]
+	var abs_path := ProjectSettings.globalize_path("res://addons/retroblox_studio/icons/%s.svg" % rbx_name)
+	if FileAccess.file_exists(abs_path):
+		var img := Image.load_from_file(abs_path)
+		if img != null and not img.is_empty():
+			img.resize(24, 24, Image.INTERPOLATE_LANCZOS)
+			var tex := ImageTexture.create_from_image(img)
+			_rbx_icon_cache[rbx_name] = tex
+			return tex
+	var fb := _get_ed_icon(fallback_name)
+	_rbx_icon_cache[rbx_name] = fb
+	return fb
+
+
+func _send_editor_key(keycode: Key) -> void:
+	var ev_down := InputEventKey.new()
+	ev_down.keycode = keycode
+	ev_down.physical_keycode = keycode
+	ev_down.pressed = true
+	Input.parse_input_event(ev_down)
+	var ev_up := InputEventKey.new()
+	ev_up.keycode = keycode
+	ev_up.physical_keycode = keycode
+	ev_up.pressed = false
+	Input.parse_input_event(ev_up)
+
+
+func _make_ribbon_action_btn(label: String, icon_name: String, tip: String, cb: Callable, rbx_icon: String = "") -> Button:
 	var b := Button.new()
 	b.text = label
 	b.tooltip_text = tip
 	b.flat = true
-	b.icon = _get_ed_icon(icon_name)
+	b.icon = _get_rbx_icon(rbx_icon, icon_name) if rbx_icon != "" else _get_ed_icon(icon_name)
 	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 	b.expand_icon = false
-	b.custom_minimum_size = Vector2(58, 50)
+	b.custom_minimum_size = Vector2(56, 52)
 	b.add_theme_font_size_override("font_size", 11)
 	b.add_theme_color_override("font_color", Color(0.92, 0.94, 0.97))
 	b.add_theme_stylebox_override("hover", _make_ribbon_style(Color(0.24, 0.25, 0.28), 5))
@@ -395,16 +440,16 @@ func _make_ribbon_action_btn(label: String, icon_name: String, tip: String, cb: 
 	return b
 
 
-func _make_ribbon_menu_btn(label: String, icon_name: String, tip: String) -> MenuButton:
+func _make_ribbon_menu_btn(label: String, icon_name: String, tip: String, rbx_icon: String = "") -> MenuButton:
 	var mb := MenuButton.new()
 	mb.text = label
 	mb.tooltip_text = tip
 	mb.flat = true
-	mb.icon = _get_ed_icon(icon_name)
+	mb.icon = _get_rbx_icon(rbx_icon, icon_name) if rbx_icon != "" else _get_ed_icon(icon_name)
 	mb.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	mb.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 	mb.expand_icon = false
-	mb.custom_minimum_size = Vector2(58, 50)
+	mb.custom_minimum_size = Vector2(56, 52)
 	mb.add_theme_font_size_override("font_size", 11)
 	mb.add_theme_color_override("font_color", Color(0.92, 0.94, 0.97))
 	mb.add_theme_stylebox_override("hover", _make_ribbon_style(Color(0.24, 0.25, 0.28), 5))
@@ -619,35 +664,41 @@ func _create_toolbar() -> void:
 	var home_row := HBoxContainer.new()
 	home_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	home_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	home_row.add_theme_constant_override("separation", 4)
+	home_row.add_theme_constant_override("separation", 3)
 	pages_holder.add_child(home_row)
 	_ribbon_pages["Home"] = home_row
 
-	var home_part := _make_ribbon_menu_btn("Part", "MeshInstance3D", "Insert a Roblox Part shape")
+	home_row.add_child(_make_ribbon_action_btn("Select", "ToolSelect", "Select Tool (Q)", func() -> void: _send_editor_key(KEY_Q), "select"))
+	home_row.add_child(_make_ribbon_action_btn("Move", "ToolMove", "Move Tool (W)", func() -> void: _send_editor_key(KEY_W), "move"))
+	home_row.add_child(_make_ribbon_action_btn("Rotate", "ToolRotate", "Rotate Tool (E)", func() -> void: _send_editor_key(KEY_E), "rotate"))
+	home_row.add_child(_make_ribbon_action_btn("Scale", "ToolScale", "Scale Tool (R)", func() -> void: _send_editor_key(KEY_R), "scale"))
+	home_row.add_child(VSeparator.new())
+
+	var home_part := _make_ribbon_menu_btn("Part", "MeshInstance3D", "Insert a Roblox Part shape", "part")
 	_populate_part_popup(home_part.get_popup())
 	home_row.add_child(home_part)
 
-	home_row.add_child(_make_ribbon_action_btn("Terrain", "GridMap", "Open BuildersUI / Level Builder (B)", _on_toggle_builder_panel))
+	home_row.add_child(_make_ribbon_action_btn("Terrain", "GridMap", "Open Dockable BuildersUI / Level Builder (B)", _on_toggle_builder_panel, "terrain"))
 
-	var home_char := _make_ribbon_menu_btn("Character", "CharacterBody3D", "Spawn Gears & Character items")
+	var home_char := _make_ribbon_menu_btn("Character", "CharacterBody3D", "Spawn Gears & Character items", "character")
 	_populate_gear_popup(home_char.get_popup())
 	home_row.add_child(home_char)
 
-	home_row.add_child(_make_ribbon_action_btn("GUI", "Control", "Insert Custom Nodes / UI / Triggers", _on_open_custom_nodes))
+	home_row.add_child(_make_ribbon_action_btn("GUI", "Control", "Insert Custom Nodes / UI / Triggers", _on_open_custom_nodes, "gui"))
 	home_row.add_child(_make_ribbon_action_btn("Script", "Script", "Open Script Editor", func() -> void:
 		get_editor_interface().set_main_screen_editor("Script")
-	))
-	home_row.add_child(_make_ribbon_action_btn("Import 3D", "Load", "Export / Package .rbxpkg for RetroBlox", _on_open_export_rbxpkg))
+	, "script"))
+	home_row.add_child(_make_ribbon_action_btn("Import 3D", "Load", "Export / Package .rbxpkg for RetroBlox", _on_open_export_rbxpkg, "import3d"))
 
 	home_row.add_child(VSeparator.new())
 
-	var home_mat := _make_ribbon_menu_btn("Material", "StandardMaterial3D", "Apply Studs / Smooth Plastic materials")
+	var home_mat := _make_ribbon_menu_btn("Material", "StandardMaterial3D", "Apply Studs / Smooth Plastic materials", "material")
 	_populate_studs_popup(home_mat.get_popup())
 	home_row.add_child(home_mat)
 
 	var color_vb := VBoxContainer.new()
 	color_vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	color_vb.custom_minimum_size = Vector2(58, 50)
+	color_vb.custom_minimum_size = Vector2(54, 52)
 	var color_btn := ColorPickerButton.new()
 	color_btn.color = Color(0.64, 0.64, 0.65)
 	color_btn.custom_minimum_size = Vector2(36, 26)
@@ -663,23 +714,23 @@ func _create_toolbar() -> void:
 	color_vb.add_child(color_lbl)
 	home_row.add_child(color_vb)
 
-	home_row.add_child(_make_ribbon_action_btn("Group", "Folder", "Create Folder or Group selected nodes", _on_create_or_group_folder))
+	home_row.add_child(_make_ribbon_action_btn("Group", "Folder", "Create Folder or Group selected nodes", _on_create_or_group_folder, "group"))
 	home_row.add_child(VSeparator.new())
-	home_row.add_child(_make_ribbon_action_btn("Toolbox", "AssetLib", "Open RetroBlox Cloud Toolbox", _on_open_toolbox_window))
-	home_row.add_child(_make_ribbon_action_btn("Publish", "ArrowUp", "Publish selected Model/Scene to Toolbox", _on_save_selected_to_toolbox))
+	home_row.add_child(_make_ribbon_action_btn("Toolbox", "AssetLib", "Open RetroBlox Cloud Toolbox", _on_open_toolbox_window, "toolbox"))
+	home_row.add_child(_make_ribbon_action_btn("Publish", "ArrowUp", "Publish selected Model/Scene to Toolbox", _on_save_selected_to_toolbox, "publish"))
 
-	_main_scene_status_btn = _make_ribbon_action_btn("Main Scene", "Play", "Set the currently open scene as the Main Scene when you hit Play", _on_set_main_scene_pressed)
+	_main_scene_status_btn = _make_ribbon_action_btn("Main Scene", "Play", "Set the currently open scene as the Main Scene when you hit Play", _on_set_main_scene_pressed, "play")
 	home_row.add_child(_main_scene_status_btn)
 
 	# --- MODEL TAB ---
 	var model_row := HBoxContainer.new()
 	model_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	model_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	model_row.add_theme_constant_override("separation", 6)
+	model_row.add_theme_constant_override("separation", 5)
 	pages_holder.add_child(model_row)
 	_ribbon_pages["Model"] = model_row
 
-	_snap_toggle_btn = _make_ribbon_action_btn("Snap:ON", "SnapGrid", "Toggle Move, Scale & Rotate Snapping", _on_toggle_snap_pressed)
+	_snap_toggle_btn = _make_ribbon_action_btn("Snap:ON", "SnapGrid", "Toggle Move, Scale & Rotate Snapping", _on_toggle_snap_pressed, "snap")
 	model_row.add_child(_snap_toggle_btn)
 
 	var mv_lbl := Label.new()
@@ -734,18 +785,18 @@ func _create_toolbar() -> void:
 
 	model_row.add_child(VSeparator.new())
 
-	var model_part := _make_ribbon_menu_btn("Part", "MeshInstance3D", "Insert a Part shape")
+	var model_part := _make_ribbon_menu_btn("Part", "MeshInstance3D", "Insert a Part shape", "part")
 	_populate_part_popup(model_part.get_popup())
 	model_row.add_child(model_part)
 
-	var pad_menu := _make_ribbon_menu_btn("+Pad", "CollisionShape3D", "Insert Interactive Gameplay Pad")
+	var pad_menu := _make_ribbon_menu_btn("+Pad", "CollisionShape3D", "Insert Interactive Gameplay Pad", "pad")
 	_populate_pad_popup(pad_menu.get_popup())
 	model_row.add_child(pad_menu)
 
-	model_row.add_child(_make_ribbon_action_btn("Unlink", "Unlinked", "Make Mesh/Material/Shape unique", _on_unlink_selected_pressed))
-	model_row.add_child(_make_ribbon_action_btn("Hide", "GuiVisibilityHidden", "Hide selected nodes in Explorer", hide_selected_workspace_nodes))
-	model_row.add_child(_make_ribbon_action_btn("Hider", "GuiVisibilityVisible", "Open Hider/Unhider Panel", _on_open_hider_dialog))
-	model_row.add_child(_make_ribbon_action_btn("Main Scene", "Play", "Set current scene as Main Scene", _on_set_main_scene_pressed))
+	model_row.add_child(_make_ribbon_action_btn("Unlink", "Unlinked", "Make Mesh/Material/Shape unique", _on_unlink_selected_pressed, "unlink"))
+	model_row.add_child(_make_ribbon_action_btn("Hide", "GuiVisibilityHidden", "Hide selected nodes in Explorer", hide_selected_workspace_nodes, "hide"))
+	model_row.add_child(_make_ribbon_action_btn("Hider", "GuiVisibilityVisible", "Open Hider/Unhider Panel", _on_open_hider_dialog, "hide"))
+	model_row.add_child(_make_ribbon_action_btn("Main Scene", "Play", "Set current scene as Main Scene", _on_set_main_scene_pressed, "play"))
 
 	# --- AVATAR TAB ---
 	var avatar_row := HBoxContainer.new()
@@ -755,22 +806,22 @@ func _create_toolbar() -> void:
 	pages_holder.add_child(avatar_row)
 	_ribbon_pages["Avatar"] = avatar_row
 
-	var av_gear := _make_ribbon_menu_btn("+Gear", "ToolMove", "Spawn Gears")
+	var av_gear := _make_ribbon_menu_btn("+Gear", "ToolMove", "Spawn Gears", "character")
 	_populate_gear_popup(av_gear.get_popup())
 	avatar_row.add_child(av_gear)
 
-	avatar_row.add_child(_make_ribbon_action_btn("Settings", "Tools", "Player WalkSpeed, JumpPower, Gravity & Health", _on_open_player_settings))
+	avatar_row.add_child(_make_ribbon_action_btn("Settings", "Tools", "Player WalkSpeed, JumpPower, Gravity & Health", _on_open_player_settings, "settings"))
 	avatar_row.add_child(VSeparator.new())
-	avatar_row.add_child(_make_ribbon_action_btn("Lighting", "DirectionalLight3D", "Add Roblox HD Lighting", _on_add_lighting_to_scene_pressed))
+	avatar_row.add_child(_make_ribbon_action_btn("Lighting", "DirectionalLight3D", "Add Roblox HD Lighting", _on_add_lighting_to_scene_pressed, "lighting"))
 
-	_lighting_presets_btn = _make_ribbon_action_btn("Presets", "Environment", "Browse Lighting Presets", _on_toggle_lighting_presets_menu)
+	_lighting_presets_btn = _make_ribbon_action_btn("Presets", "Environment", "Browse Lighting Presets", _on_toggle_lighting_presets_menu, "lighting")
 	avatar_row.add_child(_lighting_presets_btn)
 
-	var perf_btn := _make_ribbon_menu_btn("Perf", "StatusSuccess", "Editor Quality & Toaster Mode")
+	var perf_btn := _make_ribbon_menu_btn("Perf", "StatusSuccess", "Editor Quality & Toaster Mode", "settings")
 	_populate_perf_popup(perf_btn.get_popup())
 	avatar_row.add_child(perf_btn)
 
-	avatar_row.add_child(_make_ribbon_action_btn("Export", "Save", "Export .rbxpkg package", _on_open_export_rbxpkg))
+	avatar_row.add_child(_make_ribbon_action_btn("Export", "Save", "Export .rbxpkg package", _on_open_export_rbxpkg, "publish"))
 
 	_switch_ribbon_tab("Home")
 
