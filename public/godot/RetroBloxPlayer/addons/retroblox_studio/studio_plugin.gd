@@ -703,10 +703,10 @@ func _create_toolbar() -> void:
 	pages_holder.add_child(home_row)
 	_ribbon_pages["Home"] = home_row
 
-	home_row.add_child(_make_ribbon_action_btn("Select", "ToolSelect", "Select Tool (Q)", func() -> void: _send_editor_key(KEY_Q), "select"))
-	home_row.add_child(_make_ribbon_action_btn("Move", "ToolMove", "Move Tool (W)", func() -> void: _send_editor_key(KEY_W), "move"))
-	home_row.add_child(_make_ribbon_action_btn("Rotate", "ToolRotate", "Rotate Tool (E)", func() -> void: _send_editor_key(KEY_E), "rotate"))
-	home_row.add_child(_make_ribbon_action_btn("Scale", "ToolScale", "Scale Tool (R)", func() -> void: _send_editor_key(KEY_R), "scale"))
+	home_row.add_child(_make_ribbon_action_btn("Select", "ToolSelect", "Select Tool (4 / Q)", func() -> void: _send_editor_key(KEY_Q), "select"))
+	home_row.add_child(_make_ribbon_action_btn("Move", "ToolMove", "Move Tool (1 / W)", func() -> void: _send_editor_key(KEY_W), "move"))
+	home_row.add_child(_make_ribbon_action_btn("Rotate", "ToolRotate", "Rotate Tool (2 / E)", func() -> void: _send_editor_key(KEY_E), "rotate"))
+	home_row.add_child(_make_ribbon_action_btn("Scale", "ToolScale", "Scale Tool (3 / R)", func() -> void: _send_editor_key(KEY_R), "scale"))
 	home_row.add_child(VSeparator.new())
 
 	var home_part := _make_ribbon_menu_btn("Part", "MeshInstance3D", "Insert a Roblox Part shape", "part")
@@ -1985,13 +1985,22 @@ func _on_perf_menu_selected(id: int) -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_B and not event.ctrl_pressed and not event.alt_pressed and not event.meta_pressed:
-			var base_ctrl: Control = get_editor_interface().get_base_control()
-			var focus = base_ctrl.get_viewport().gui_get_focus_owner() if base_ctrl != null else null
-			if focus is LineEdit or focus is TextEdit:
-				return
-			_on_toggle_builder_panel()
+	if event is InputEventKey and event.pressed and not event.echo and not event.ctrl_pressed and not event.alt_pressed and not event.meta_pressed:
+		var base_ctrl: Control = get_editor_interface().get_base_control()
+		var focus = base_ctrl.get_viewport().gui_get_focus_owner() if base_ctrl != null else null
+		if focus is LineEdit or focus is TextEdit or focus is CodeEdit:
+			return
+		match event.keycode:
+			KEY_B:
+				_on_toggle_builder_panel()
+			KEY_1:
+				_send_editor_key(KEY_W)
+			KEY_2:
+				_send_editor_key(KEY_E)
+			KEY_3:
+				_send_editor_key(KEY_R)
+			KEY_4:
+				_send_editor_key(KEY_Q)
 
 
 func _on_import_rbxm_anim() -> void:
