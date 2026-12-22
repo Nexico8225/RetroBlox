@@ -10,12 +10,12 @@ signal item_picked_up(item_data: Dictionary)
 const STUD := 1.0
 
 const WALK_SPEED := 16.0 * STUD
-const JUMP_SPEED := 50.0 * STUD
+const JUMP_SPEED := 55.0 * STUD
 const GRAVITY := 196.2 * STUD
 const ACCEL_GROUND := 145.0 * STUD
-const ACCEL_AIR := 62.0 * STUD
+const ACCEL_AIR := 88.0 * STUD
 const BRAKE_GROUND := 170.0 * STUD
-const COYOTE_TIME := 0.08
+const COYOTE_TIME := 0.14
 const JUMP_BUFFER := 0.12
 
 const MAX_STEP := 2.0 * STUD
@@ -57,7 +57,7 @@ enum ClimbKind { NONE, LADDER }
 ## Base walk speed in studs/second (classic Roblox default: 16.0).
 @export var walk_speed: float = 16.0 * STUD
 ## Jump launch power (classic Roblox default: 50.0).
-@export var jump_power: float = 50.0 * STUD
+@export var jump_power: float = 55.0 * STUD
 ## Downward gravity acceleration in studs/s² (classic Roblox default: 196.2).
 @export var gravity: float = 196.2 * STUD
 
@@ -186,7 +186,7 @@ func _init() -> void:
 	name = "LocalPlayer"
 	collision_layer = 4
 	collision_mask = 1
-	floor_snap_length = 2.1 * STUD
+	floor_snap_length = 0.65 * STUD
 	floor_max_angle = deg_to_rad(65.0)
 	floor_block_on_wall = false
 	floor_constant_speed = true
@@ -211,9 +211,11 @@ func _ensure_nodes() -> void:
 		add_child(col)
 	if not (col.shape is CapsuleShape3D):
 		var cap := CapsuleShape3D.new()
-		cap.radius = 1.0 * STUD
+		cap.radius = 0.52 * STUD
 		cap.height = 5.0 * STUD
 		col.shape = cap
+	elif (col.shape as CapsuleShape3D).radius > 0.6:
+		(col.shape as CapsuleShape3D).radius = 0.52 * STUD
 	col.position = Vector3(0.0, 2.5 * STUD, 0.0)
 
 	avatar = get_node_or_null("Avatar") as Node3D
