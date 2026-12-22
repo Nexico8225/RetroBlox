@@ -711,7 +711,7 @@ func _create_toolbar() -> void:
 	tab_row.add_theme_constant_override("separation", 8)
 	vbox.add_child(tab_row)
 
-	for tab_name in ["Home", "Model", "Avatar"]:
+	for tab_name in ["Home", "Model", "Avatar", "View"]:
 		var tb := Button.new()
 		tb.text = tab_name
 		tb.flat = false
@@ -788,7 +788,7 @@ func _create_toolbar() -> void:
 
 	home_row.add_child(_make_ribbon_action_btn("Group", "Folder", "Create Folder or Group selected nodes", _on_create_or_group_folder, "group"))
 	home_row.add_child(VSeparator.new())
-	home_row.add_child(_make_ribbon_action_btn("Lighting", "DirectionalLight3D", "Add Roblox HD Lighting", _on_add_lighting_to_scene_pressed, "lighting"))
+	home_row.add_child(_make_ribbon_action_btn("Lighting", "DirectionalLight3D", "Community Lighting Presets & Upload", _on_toggle_lighting_presets_menu, "lighting"))
 	home_row.add_child(_make_ribbon_action_btn("Toolbox", "AssetLib", "Open RetroBlox Cloud Toolbox", _on_open_toolbox_window, "toolbox"))
 	home_row.add_child(_make_ribbon_action_btn("Publish", "ArrowUp", "Publish selected Model/Scene to Toolbox", _on_save_selected_to_toolbox, "publish"))
 
@@ -896,6 +896,15 @@ func _create_toolbar() -> void:
 
 	avatar_row.add_child(_make_ribbon_action_btn("Export", "Save", "Export .rbxpkg package", _on_open_export_rbxpkg, "publish"))
 
+	# --- VIEW TAB (holds Godot's real 3D toolbar: Snap, Sun, Env, Transform, View) ---
+	var view_row := HBoxContainer.new()
+	view_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	view_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	view_row.add_theme_constant_override("separation", 6)
+	view_row.name = "ViewTabRow"
+	pages_holder.add_child(view_row)
+	_ribbon_pages["View"] = view_row
+
 	_switch_ribbon_tab("Home")
 
 	_ribbon_root = root_panel
@@ -939,16 +948,12 @@ func _move_godot_3d_toolbar_into_ribbon() -> void:
 		cur = cur.get_parent()
 	if main_flow == null:
 		return
-	if _ribbon_root.get_child_count() > 0 and _ribbon_root.get_child(0) is VBoxContainer:
-		var vbox := _ribbon_root.get_child(0) as VBoxContainer
-		var holder := HBoxContainer.new()
-		holder.alignment = BoxContainer.ALIGNMENT_CENTER
-		holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		holder.name = "MovedGodot3DToolbar"
-		vbox.add_child(holder)
-		main_flow.reparent(holder)
+	var view_row := _ribbon_pages.get("View", null) as HBoxContainer
+	if view_row != null:
+		main_flow.reparent(view_row)
 		main_flow.show()
 		main_flow.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		main_flow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		if old_margin != null:
 			old_margin.visible = false
 			old_margin.custom_minimum_size = Vector2.ZERO
