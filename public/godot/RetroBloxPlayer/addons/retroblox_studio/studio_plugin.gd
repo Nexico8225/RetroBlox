@@ -50,6 +50,9 @@ var _gizmo_plugin: EditorNode3DGizmoPlugin = null
 var _rbx_icon_cache: Dictionary = {}
 
 var _ribbon_root: PanelContainer = null
+var _ribbon_pages_holder: Control = null
+var _ribbon_collapsed: bool = false
+var _ribbon_hover_open: bool = false
 var _ribbon_tabs: Dictionary = {}
 var _ribbon_pages: Dictionary = {}
 var _ribbon_active_tab: String = "Home"
@@ -243,6 +246,12 @@ func _exit_tree() -> void:
 
 
 func _process(_delta: float) -> void:
+	if _ribbon_collapsed and _ribbon_hover_open and _ribbon_root != null and is_instance_valid(_ribbon_root):
+		var mp: Vector2 = _ribbon_root.get_viewport().get_mouse_position()
+		var rect: Rect2 = _ribbon_root.get_global_rect().grow(6.0)
+		if not rect.has_point(mp):
+			_ribbon_hover_open = false
+			_update_ribbon_visibility()
 	var mouse_down: bool = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 	var just_released: bool = _was_mouse_down and not mouse_down
 	_was_mouse_down = mouse_down
@@ -457,6 +466,28 @@ func _make_ribbon_menu_btn(label: String, icon_name: String, tip: String, rbx_ic
 	return mb
 
 
+func _update_ribbon_visibility() -> void:
+	if _ribbon_pages_holder != null and is_instance_valid(_ribbon_pages_holder):
+		_ribbon_pages_holder.visible = (not _ribbon_collapsed) or _ribbon_hover_open
+
+
+func _on_ribbon_tab_gui_input(ev: InputEvent, tab_name: String) -> void:
+	if ev is InputEventMouseButton:
+		var mb := ev as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed and mb.double_click:
+			_ribbon_collapsed = not _ribbon_collapsed
+			_ribbon_hover_open = false
+			_switch_ribbon_tab(tab_name)
+			_update_ribbon_visibility()
+
+
+func _on_ribbon_tab_hover(tab_name: String) -> void:
+	if _ribbon_collapsed:
+		_switch_ribbon_tab(tab_name)
+		_ribbon_hover_open = true
+		_update_ribbon_visibility()
+
+
 func _switch_ribbon_tab(tab_name: String) -> void:
 	_ribbon_active_tab = tab_name
 	for k in _ribbon_pages.keys():
@@ -651,6 +682,9 @@ func _create_toolbar() -> void:
 		tb.add_theme_font_size_override("font_size", 12)
 		tb.add_theme_stylebox_override("hover", _make_ribbon_style(Color(0.20, 0.21, 0.24), 6))
 		tb.pressed.connect(_switch_ribbon_tab.bind(tab_name))
+		tb.gui_input.connect(_on_ribbon_tab_gui_input.bind(tab_name))
+		tb.mouse_entered.connect(_on_ribbon_tab_hover.bind(tab_name))
+		tb.tooltip_text = "Click to switch tab • Double-click to auto-hide/pin ribbon"
 		tab_row.add_child(tb)
 		_ribbon_tabs[tab_name] = tb
 
@@ -659,6 +693,7 @@ func _create_toolbar() -> void:
 	pages_holder.custom_minimum_size = Vector2(0, 52)
 	pages_holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vbox.add_child(pages_holder)
+	_ribbon_pages_holder = pages_holder
 
 	# --- HOME TAB ---
 	var home_row := HBoxContainer.new()
