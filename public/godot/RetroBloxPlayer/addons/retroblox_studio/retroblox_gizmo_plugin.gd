@@ -42,6 +42,8 @@ func _get_gizmo_name() -> String:
 func _has_gizmo(for_node_3d: Node3D) -> bool:
 	if for_node_3d == null:
 		return false
+	if for_node_3d is MeshInstance3D:
+		return true
 	if for_node_3d is StaticBody3D or for_node_3d is RigidBody3D or for_node_3d is Area3D:
 		return for_node_3d.get_node_or_null("MeshInstance3D") != null
 	return false
@@ -52,7 +54,7 @@ func _redraw(gizmo: EditorNode3DGizmo) -> void:
 	var node := gizmo.get_node_3d()
 	if node == null:
 		return
-	var mi := node.get_node_or_null("MeshInstance3D") as MeshInstance3D
+	var mi := node as MeshInstance3D if node is MeshInstance3D else (node.get_node_or_null("MeshInstance3D") as MeshInstance3D)
 	if mi == null or mi.mesh == null:
 		return
 

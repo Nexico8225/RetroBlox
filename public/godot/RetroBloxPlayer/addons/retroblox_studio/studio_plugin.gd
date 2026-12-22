@@ -534,15 +534,14 @@ func _on_ribbon_color_changed(col: Color) -> void:
 		return
 	for node in sel.get_selected_nodes():
 		if node is Node3D:
-			_unlink_single_part(node)
 			var targets: Array[MeshInstance3D] = []
 			if node is MeshInstance3D:
 				targets.append(node as MeshInstance3D)
 			var mi := node.get_node_or_null("MeshInstance3D") as MeshInstance3D
-			if mi != null:
+			if mi != null and not targets.has(mi):
 				targets.append(mi)
 			for m in targets:
-				var mat := m.material_override
+				var mat: Material = m.material_override
 				if mat == null and m.mesh != null and m.mesh.get_surface_count() > 0:
 					mat = m.get_active_material(0)
 				if mat is StandardMaterial3D:
@@ -553,11 +552,18 @@ func _on_ribbon_color_changed(col: Color) -> void:
 					var shm := (mat as ShaderMaterial).duplicate() as ShaderMaterial
 					shm.set_shader_parameter("base_color", col)
 					shm.set_shader_parameter("albedo_color", col)
+					shm.set_shader_parameter("tint", col)
+					shm.set_shader_parameter("color", col)
 					m.material_override = shm
 				else:
 					var nm := StandardMaterial3D.new()
 					nm.albedo_color = col
 					m.material_override = nm
+			if node is CSGShape3D:
+				var csg := node as CSGShape3D
+				var cmat := StandardMaterial3D.new()
+				cmat.albedo_color = col
+				csg.material = cmat
 
 
 func _populate_part_popup(popup: PopupMenu) -> void:
@@ -703,10 +709,10 @@ func _create_toolbar() -> void:
 	pages_holder.add_child(home_row)
 	_ribbon_pages["Home"] = home_row
 
-	home_row.add_child(_make_ribbon_action_btn("Select", "ToolSelect", "Select Tool (4 / Q)", func() -> void: _send_editor_key(KEY_Q), "select"))
-	home_row.add_child(_make_ribbon_action_btn("Move", "ToolMove", "Move Tool (1 / W)", func() -> void: _send_editor_key(KEY_W), "move"))
-	home_row.add_child(_make_ribbon_action_btn("Rotate", "ToolRotate", "Rotate Tool (2 / E)", func() -> void: _send_editor_key(KEY_E), "rotate"))
-	home_row.add_child(_make_ribbon_action_btn("Scale", "ToolScale", "Scale Tool (3 / R)", func() -> void: _send_editor_key(KEY_R), "scale"))
+	home_row.add_child(_make_ribbon_action_btn("Select", "ToolSelect", "Select Tool (4)", func() -> void: _send_editor_key(KEY_4), "select"))
+	home_row.add_child(_make_ribbon_action_btn("Move", "ToolMove", "Move Tool (1)", func() -> void: _send_editor_key(KEY_1), "move"))
+	home_row.add_child(_make_ribbon_action_btn("Rotate", "ToolRotate", "Rotate Tool (2)", func() -> void: _send_editor_key(KEY_2), "rotate"))
+	home_row.add_child(_make_ribbon_action_btn("Scale", "ToolScale", "Scale Tool (3)", func() -> void: _send_editor_key(KEY_3), "scale"))
 	home_row.add_child(VSeparator.new())
 
 	var home_part := _make_ribbon_menu_btn("Part", "MeshInstance3D", "Insert a Roblox Part shape", "part")
@@ -765,7 +771,7 @@ func _create_toolbar() -> void:
 	pages_holder.add_child(model_row)
 	_ribbon_pages["Model"] = model_row
 
-	_snap_toggle_btn = _make_ribbon_action_btn("Snap:ON", "SnapGrid", "Toggle Move, Scale & Rotate Snapping", _on_toggle_snap_pressed, "snap")
+	_snap_toggle_btn = _make_ribbon_action_btn("Studs:ON", "SnapGrid", "Toggle Move, Scale & Rotate Stud Snapping", _on_toggle_snap_pressed, "snap")
 	model_row.add_child(_snap_toggle_btn)
 
 	var mv_lbl := Label.new()
@@ -1187,7 +1193,7 @@ func _on_open_hider_dialog() -> void:
 func _on_toggle_snap_pressed() -> void:
 	_snap_enabled = not _snap_enabled
 	if _snap_toggle_btn != null:
-		_snap_toggle_btn.text = "Snap:ON" if _snap_enabled else "Snap:OFF"
+		_snap_toggle_btn.text = "Studs:ON" if _snap_enabled else "Studs:OFF"
 
 
 # ============================================================================
@@ -1582,6 +1588,20 @@ func _on_part_selected(id: int) -> void:
 		return _spawn_csg_subtract(root, target_parent, collapsed_state)
 
 	mesh_inst.material_override = _make_default_stud_material()
+
+	# Use a clean standalone MeshInstance3D named "Part" with C++ auto_collider enabled (no StaticBody3D clutter!)
+	if id != 6:
+		mesh_inst.name = "Part" if id == 0 else part.name
+		if "auto_collider" in mesh_inst:
+			mesh_inst.set("auto_collider", true)
+		part.free()
+		col_shape.free()
+		target_parent.add_child(mesh_inst, true)
+		mesh_inst.owner = root
+		mesh_inst.global_position = _get_camera_look_spawn_world_pos(part_size.y * 0.5)
+		_select_single_node(mesh_inst)
+		call_deferred("_restore_collapsed_items", collapsed_state)
+		return
 
 	part.add_child(mesh_inst)
 	part.add_child(col_shape)
