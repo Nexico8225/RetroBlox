@@ -418,6 +418,36 @@ func _get_rbx_icon(rbx_name: String, fallback_name: String) -> Texture2D:
 	return fb
 
 
+func _find_button_by_a11y(node: Node, target_name: String) -> Button:
+	if node is Button and (node as Button).accessibility_name == target_name:
+		return node as Button
+	for ch in node.get_children():
+		var found := _find_button_by_a11y(ch, target_name)
+		if found != null:
+			return found
+	return null
+
+
+func _activate_transform_tool(mode_name: String) -> void:
+	var base := get_editor_interface().get_base_control()
+	if base == null:
+		return
+	var btn := _find_button_by_a11y(base, mode_name)
+	if btn != null:
+		btn.button_pressed = true
+		btn.pressed.emit()
+		return
+	match mode_name:
+		"Move Mode":
+			_send_editor_key(KEY_1)
+		"Rotate Mode":
+			_send_editor_key(KEY_2)
+		"Scale Mode":
+			_send_editor_key(KEY_3)
+		"Select Mode":
+			_send_editor_key(KEY_4)
+
+
 func _send_editor_key(keycode: Key) -> void:
 	var ev_down := InputEventKey.new()
 	ev_down.keycode = keycode
@@ -710,10 +740,10 @@ func _create_toolbar() -> void:
 	pages_holder.add_child(home_row)
 	_ribbon_pages["Home"] = home_row
 
-	home_row.add_child(_make_ribbon_action_btn("Select", "ToolSelect", "Select Tool (4)", func() -> void: _send_editor_key(KEY_4), "select"))
-	home_row.add_child(_make_ribbon_action_btn("Move", "ToolMove", "Move Tool (1)", func() -> void: _send_editor_key(KEY_1), "move"))
-	home_row.add_child(_make_ribbon_action_btn("Rotate", "ToolRotate", "Rotate Tool (2)", func() -> void: _send_editor_key(KEY_2), "rotate"))
-	home_row.add_child(_make_ribbon_action_btn("Scale", "ToolScale", "Scale Tool (3)", func() -> void: _send_editor_key(KEY_3), "scale"))
+	home_row.add_child(_make_ribbon_action_btn("Select", "ToolSelect", "Select Tool (4)", func() -> void: _activate_transform_tool("Select Mode"), "select"))
+	home_row.add_child(_make_ribbon_action_btn("Move", "ToolMove", "Move Tool (1)", func() -> void: _activate_transform_tool("Move Mode"), "move"))
+	home_row.add_child(_make_ribbon_action_btn("Rotate", "ToolRotate", "Rotate Tool (2)", func() -> void: _activate_transform_tool("Rotate Mode"), "rotate"))
+	home_row.add_child(_make_ribbon_action_btn("Scale", "ToolScale", "Scale Tool (3)", func() -> void: _activate_transform_tool("Scale Mode"), "scale"))
 	home_row.add_child(VSeparator.new())
 
 	var home_part := _make_ribbon_menu_btn("Part", "MeshInstance3D", "Insert a Roblox Part shape", "part")
@@ -758,6 +788,7 @@ func _create_toolbar() -> void:
 
 	home_row.add_child(_make_ribbon_action_btn("Group", "Folder", "Create Folder or Group selected nodes", _on_create_or_group_folder, "group"))
 	home_row.add_child(VSeparator.new())
+	home_row.add_child(_make_ribbon_action_btn("Lighting", "DirectionalLight3D", "Add Roblox HD Lighting", _on_add_lighting_to_scene_pressed, "lighting"))
 	home_row.add_child(_make_ribbon_action_btn("Toolbox", "AssetLib", "Open RetroBlox Cloud Toolbox", _on_open_toolbox_window, "toolbox"))
 	home_row.add_child(_make_ribbon_action_btn("Publish", "ArrowUp", "Publish selected Model/Scene to Toolbox", _on_save_selected_to_toolbox, "publish"))
 
@@ -2015,13 +2046,13 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			KEY_B:
 				_on_toggle_builder_panel()
 			KEY_1:
-				_send_editor_key(KEY_W)
+				_activate_transform_tool("Move Mode")
 			KEY_2:
-				_send_editor_key(KEY_E)
+				_activate_transform_tool("Rotate Mode")
 			KEY_3:
-				_send_editor_key(KEY_R)
+				_activate_transform_tool("Scale Mode")
 			KEY_4:
-				_send_editor_key(KEY_Q)
+				_activate_transform_tool("Select Mode")
 
 
 func _on_import_rbxm_anim() -> void:
