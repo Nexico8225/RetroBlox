@@ -186,6 +186,9 @@ func _commit_handle(gizmo: EditorNode3DGizmo, handle_id: int, secondary: bool, r
 
 func _redraw(gizmo: EditorNode3DGizmo) -> void:
 	gizmo.clear()
+	var fs := EditorInterface.get_resource_filesystem()
+	if fs != null and fs.is_scanning():
+		return
 	var node := gizmo.get_node_3d()
 	if node == null:
 		return

@@ -977,8 +977,6 @@ func _move_godot_3d_toolbar_into_ribbon() -> void:
 		if old_margin != null:
 			old_margin.visible = false
 			old_margin.custom_minimum_size = Vector2.ZERO
-	# Default to pure Move Mode (NOT combined Move+Rotate Transform Mode)
-	call_deferred("_activate_transform_tool", "Move Mode")
 
 
 func _expand_spatial_menu_container() -> void:
