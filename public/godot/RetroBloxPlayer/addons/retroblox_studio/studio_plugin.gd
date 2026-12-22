@@ -128,14 +128,8 @@ func _enter_tree() -> void:
 			_builder_panel.name = "BuildersUI"
 			add_control_to_dock(DOCK_SLOT_RIGHT_UL, _builder_panel)
 
-	# Roblox Studio blue selection box + draggable 6-face single-sided Scale handles
-	if ResourceLoader.exists("res://addons/retroblox_studio/retroblox_gizmo_plugin.gd"):
-		var gz_scr: Script = load("res://addons/retroblox_studio/retroblox_gizmo_plugin.gd") as Script
-		if gz_scr != null:
-			_gizmo_plugin = gz_scr.new() as EditorNode3DGizmoPlugin
-			if _gizmo_plugin != null:
-				_gizmo_plugin.set("plugin_ref", self)
-				add_node_3d_gizmo_plugin(_gizmo_plugin)
+	# Custom 6-face gizmo plugin disabled to prevent GPU/driver crashes during Scale drag.
+	# Godot's native 3D Move / Rotate / Scale gizmos handle all transforms safely.
 
 	# Custom Nodes Library
 	if ResourceLoader.exists(CUSTOM_NODES_DIALOG_PATH):
