@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { useRetro, api, letterAvatar, clearAuthToken, isClientAdmin, type RetroUser } from '@/lib/economy/store'
+import { useRetro, api, letterAvatar, clearAuthToken, saveAuthToken, getAuthToken, isClientAdmin, type RetroUser } from '@/lib/economy/store'
+import { getSavedAccounts, upsertSavedAccount, removeSavedAccount, type SavedAccount } from '@/lib/auth/session'
 import { useSiteUi } from '@/lib/ui/siteui'
 import { tixCompact } from '@/lib/economy/tix'
 import { eggLogoClick } from '@/lib/avatar/eggs'
@@ -362,6 +363,178 @@ function ChatIcon() {
    Browse-everything links live in the white strip under the header, and the
    niche corners live in the footer — this list stays short on purpose. */
 
+export function AccountSwitcher({
+  currentUser,
+  onSwitched,
+}: {
+  currentUser: RetroUser
+  onSwitched?: () => void
+}) {
+  const { setUser, setPendingRequests, setUnreadChats, setToast } = useRetro()
+  const router = useRouter()
+  const [open, setOpen] = useState(false)
+  const [switching, setSwitching] = useState<string | null>(null)
+  const [accounts, setAccounts] = useState<SavedAccount[]>([])
+
+  useEffect(() => {
+    const tok = getAuthToken()
+    if (tok && currentUser?.id) {
+      const next = upsertSavedAccount({
+        id: currentUser.id,
+        username: currentUser.username,
+        avatarUrl: currentUser.avatarUrl ?? null,
+        role: currentUser.role,
+        token: tok,
+      })
+      setAccounts(next)
+    } else {
+      setAccounts(getSavedAccounts())
+    }
+  }, [currentUser.id, currentUser.username, currentUser.avatarUrl, currentUser.role])
+
+  async function switchTo(acc: SavedAccount) {
+    if (acc.id === currentUser.id) {
+      setOpen(false)
+      return
+    }
+    setSwitching(acc.id)
+    try {
+      const res = await fetch('/api/auth/switch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: acc.token }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data.user || !data.token) {
+        setAccounts(removeSavedAccount(acc.id))
+        setToast(data.error || 'Saved session expired. Sign in again.')
+        setSwitching(null)
+        return
+      }
+      saveAuthToken(data.token)
+      setAccounts(
+        upsertSavedAccount({
+          id: data.user.id,
+          username: data.user.username,
+          avatarUrl: data.user.avatarUrl ?? null,
+          role: data.user.role,
+          token: data.token,
+        })
+      )
+      setUser(data.user)
+      setPendingRequests(0)
+      setUnreadChats(0)
+      setOpen(false)
+      onSwitched?.()
+      router.refresh()
+    } catch {
+      setToast('Could not switch account.')
+    } finally {
+      setSwitching(null)
+    }
+  }
+
+  function remove(e: React.MouseEvent, id: string) {
+    e.stopPropagation()
+    setAccounts(removeSavedAccount(id))
+  }
+
+  return (
+    <div style={{ marginBottom: 6 }}>
+      <button
+        type="button"
+        className="rb-btn rb-btn-blue"
+        style={{ width: '100%', fontSize: 11 }}
+        onClick={() => {
+          setAccounts(getSavedAccounts())
+          setOpen((v) => !v)
+        }}
+      >
+        {open ? 'Hide Accounts' : 'Switch Account'}
+      </button>
+      {open && (
+        <div
+          style={{
+            marginTop: 6,
+            border: '1px solid #c5d4e2',
+            borderRadius: 4,
+            background: '#f7fbff',
+            padding: 6,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 4,
+          }}
+        >
+          {accounts.map((acc) => {
+            const isCurrent = acc.id === currentUser.id
+            return (
+              <div
+                key={acc.id}
+                onClick={() => switchTo(acc)}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  padding: '4px 6px',
+                  borderRadius: 3,
+                  background: isCurrent ? '#e1f2fb' : '#fff',
+                  border: isCurrent ? '1px solid #7fb7db' : '1px solid #d9e3ec',
+                  cursor: switching ? 'wait' : 'pointer',
+                  fontSize: 11,
+                }}
+              >
+                <Avatar user={acc} size={22} rounded={3} />
+                <span
+                  style={{
+                    flex: 1,
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                    color: '#1c4e7c',
+                    fontWeight: isCurrent ? 700 : 400,
+                  }}
+                >
+                  {switching === acc.id ? 'Switching...' : acc.username}
+                </span>
+                {isCurrent ? (
+                  <span style={{ fontSize: 9, color: '#0b6e4f', fontWeight: 700 }}>Active</span>
+                ) : (
+                  <button
+                    type="button"
+                    aria-label={`Remove ${acc.username}`}
+                    onClick={(e) => remove(e, acc.id)}
+                    style={{
+                      border: 'none',
+                      background: 'transparent',
+                      color: '#8899a8',
+                      cursor: 'pointer',
+                      fontSize: 11,
+                      padding: '0 3px',
+                    }}
+                  >
+                    x
+                  </button>
+                )}
+              </div>
+            )
+          })}
+          <Link
+            href="/login?add=1"
+            onClick={() => {
+              setOpen(false)
+              onSwitched?.()
+            }}
+            className="rb-btn rb-btn-green"
+            style={{ width: '100%', fontSize: 11, textAlign: 'center', display: 'block', marginTop: 2 }}
+          >
+            + Add Account
+          </Link>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function Sidebar() {
   const { user, pendingRequests, unreadChats, setUser, setPendingRequests, setUnreadChats, setToast } = useRetro()
   const sidebarGroups = useSiteUi((s) => s.config.sidebar)
@@ -449,6 +622,7 @@ export function Sidebar() {
         {isClientAdmin(user) && item('Site UI Editor', '/site-ui')}
         {item('Settings', '/settings')}
         <div style={{ padding: '8px 10px', borderTop: '1px solid #e4eaf0' }}>
+          <AccountSwitcher currentUser={user} />
           <button className="rb-btn rb-btn-red" style={{ width: '100%', fontSize: 11 }} onClick={logout}>
             Log Out
           </button>
@@ -654,6 +828,7 @@ function MobileDrawer() {
         {link('Settings', '/settings')}
 
         <div className="rb-drawer-logout">
+          <AccountSwitcher currentUser={user} onSwitched={close} />
           <button className="rb-btn rb-btn-red" style={{ width: '100%', fontSize: 12 }} onClick={logout}>
             Log Out
           </button>

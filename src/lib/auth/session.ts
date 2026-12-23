@@ -19,6 +19,52 @@
 
 const LS_KEY = 'rb_token'
 const JS_COOKIE = 'rb_token_js'
+const SAVED_ACCOUNTS_KEY = 'rb_saved_accounts_v1'
+
+export interface SavedAccount {
+  id: string
+  username: string
+  avatarUrl: string | null
+  role?: string
+  token: string
+}
+
+export function getSavedAccounts(): SavedAccount[] {
+  try {
+    const raw = window.localStorage.getItem(SAVED_ACCOUNTS_KEY)
+    if (!raw) return []
+    const parsed = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return []
+    return parsed.filter(
+      (a): a is SavedAccount =>
+        Boolean(a && typeof a.id === 'string' && typeof a.username === 'string' && typeof a.token === 'string' && a.token)
+    )
+  } catch {
+    return []
+  }
+}
+
+export function upsertSavedAccount(account: SavedAccount): SavedAccount[] {
+  if (!account.id || !account.username || !account.token) return getSavedAccounts()
+  const list = getSavedAccounts().filter((a) => a.id !== account.id)
+  const next = [account, ...list].slice(0, 10)
+  try {
+    window.localStorage.setItem(SAVED_ACCOUNTS_KEY, JSON.stringify(next))
+  } catch {
+    /* ignore */
+  }
+  return next
+}
+
+export function removeSavedAccount(userId: string): SavedAccount[] {
+  const next = getSavedAccounts().filter((a) => a.id !== userId)
+  try {
+    window.localStorage.setItem(SAVED_ACCOUNTS_KEY, JSON.stringify(next))
+  } catch {
+    /* ignore */
+  }
+  return next
+}
 
 function setJsCookie(token: string) {
   try {

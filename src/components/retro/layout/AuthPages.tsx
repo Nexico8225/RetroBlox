@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useRetro, api, saveAuthToken, type RetroUser } from '@/lib/economy/store'
-import { requestStorageAccessIfNeeded } from '@/lib/auth/session'
+import { requestStorageAccessIfNeeded, upsertSavedAccount } from '@/lib/auth/session'
 import { RetroFontText } from '@/components/retro/layout/RetroFontText'
 
 /* ------------------------------------------------------------------
@@ -394,6 +394,15 @@ export function SignInView({ next }: { next?: string }) {
         body: JSON.stringify({ username: username.trim(), password }),
       })
       saveAuthToken(res.token)
+      if (res.token && res.user?.id) {
+        upsertSavedAccount({
+          id: res.user.id,
+          username: res.user.username,
+          avatarUrl: res.user.avatarUrl ?? null,
+          role: res.user.role,
+          token: res.token,
+        })
+      }
       setUser(res.user)
       setToast(null)
       // double-check the session really stuck before navigating
@@ -561,6 +570,15 @@ export function SignUpView({ next }: { next?: string }) {
 
       const res = await api<{ user: RetroUser; token?: string }>('/api/auth/signup', { method: 'POST', body: fd })
       saveAuthToken(res.token)
+      if (res.token && res.user?.id) {
+        upsertSavedAccount({
+          id: res.user.id,
+          username: res.user.username,
+          avatarUrl: res.user.avatarUrl ?? null,
+          role: res.user.role,
+          token: res.token,
+        })
+      }
       setUser(res.user)
       // confirm the fresh session actually sticks before we celebrate
       try {

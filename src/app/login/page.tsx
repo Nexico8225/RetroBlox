@@ -20,19 +20,20 @@ function LoginInner() {
   const router = useRouter()
   const params = useSearchParams()
   const next = params.get('next') || undefined
+  const addAccount = params.get('add') === '1'
 
   useEffect(() => {
-    document.title = 'Login - RetroBlox'
-  }, [])
+    document.title = addAccount ? 'Add Account - RetroBlox' : 'Login - RetroBlox'
+  }, [addAccount])
 
   useEffect(() => {
-    if (booted && user) {
+    if (booted && user && !addAccount) {
       router.replace(next && next.startsWith('/') ? next : '/')
     }
-  }, [booted, user, router, next])
+  }, [booted, user, addAccount, router, next])
 
   if (!booted) return <BootScreen />
-  if (user) return null
+  if (user && !addAccount) return null
   return (
     <>
       <Title t="Login" />
