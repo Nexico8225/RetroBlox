@@ -139,7 +139,12 @@ export function ProfileView({ id }: { id: string }) {
   async function saveBio() {
     if (!profile) return
     try {
-      await api('/api/users/me', { method: 'PATCH', body: JSON.stringify({ bio }) })
+      const res = await api<{ user: RetroUser }>('/api/users/me', { method: 'PATCH', body: JSON.stringify({ bio }) })
+      if (res?.user) {
+        useRetro.getState().setUser(res.user)
+        setProfile((prev) => (prev ? { ...prev, user: { ...prev.user, bio: res.user.bio } } : prev))
+        setBio(res.user.bio || '')
+      }
       flash(setToast, 'Profile saved!')
     } catch (e) {
       flash(setToast, e instanceof Error ? e.message : 'Failed to save')

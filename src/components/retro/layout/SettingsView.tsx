@@ -19,7 +19,10 @@ export function SettingsView() {
 
   useEffect(() => {
     if (user) setBio(user.bio || '')
-  }, [user])
+    // Only reset the draft when the active user or their actual saved bio changes,
+    // NOT when Header polling creates a new user object reference for rbxBalance.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, user?.bio])
 
   async function uploadAvatar(file: File) {
     setBusy(true)
