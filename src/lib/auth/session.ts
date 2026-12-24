@@ -25,6 +25,7 @@ export interface SavedAccount {
   id: string
   username: string
   avatarUrl: string | null
+  bio?: string | null
   role?: string
   token: string
 }
@@ -47,7 +48,7 @@ export function getSavedAccounts(): SavedAccount[] {
 export function upsertSavedAccount(account: SavedAccount): SavedAccount[] {
   if (!account.id || !account.username || !account.token) return getSavedAccounts()
   const list = getSavedAccounts().filter((a) => a.id !== account.id)
-  const next = [account, ...list].slice(0, 10)
+  const next = [account, ...list]
   try {
     window.localStorage.setItem(SAVED_ACCOUNTS_KEY, JSON.stringify(next))
   } catch {

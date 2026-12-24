@@ -37,7 +37,7 @@ function LoginInner() {
   return (
     <>
       <Title t="Login" />
-      <SignInView next={next} />
+      <SignInView next={next} addAccount={addAccount} />
     </>
   )
 }

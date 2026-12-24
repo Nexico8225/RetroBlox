@@ -363,7 +363,7 @@ function AuthFootnote({ children }: { children: React.ReactNode }) {
 
 /* =========================== SIGN IN =========================== */
 
-export function SignInView({ next }: { next?: string }) {
+export function SignInView({ next, addAccount }: { next?: string; addAccount?: boolean }) {
   const { setUser, setToast } = useRetro()
   const router = useRouter()
   const [username, setUsername] = useState('')
@@ -399,6 +399,7 @@ export function SignInView({ next }: { next?: string }) {
           id: res.user.id,
           username: res.user.username,
           avatarUrl: res.user.avatarUrl ?? null,
+          bio: res.user.bio ?? null,
           role: res.user.role,
           token: res.token,
         })
@@ -483,7 +484,7 @@ export function SignInView({ next }: { next?: string }) {
           <div style={{ flex: 1, height: 1, background: '#d7e1ea' }} />
         </div>
 
-        <Link href="/signup" style={ghostButton()}>
+        <Link href={addAccount ? '/signup?add=1' : '/signup'} style={ghostButton()}>
           Create a free account
         </Link>
       </AuthStage>
@@ -510,7 +511,7 @@ function selectStyle(): React.CSSProperties {
   }
 }
 
-export function SignUpView({ next }: { next?: string }) {
+export function SignUpView({ next, addAccount }: { next?: string; addAccount?: boolean }) {
   const { setUser } = useRetro()
   const router = useRouter()
   const [username, setUsername] = useState('')
@@ -575,6 +576,7 @@ export function SignUpView({ next }: { next?: string }) {
           id: res.user.id,
           username: res.user.username,
           avatarUrl: res.user.avatarUrl ?? null,
+          bio: res.user.bio ?? null,
           role: res.user.role,
           token: res.token,
         })
@@ -803,7 +805,7 @@ export function SignUpView({ next }: { next?: string }) {
           <div style={{ flex: 1, height: 1, background: '#d7e1ea' }} />
         </div>
 
-        <Link href="/login" style={ghostButton()}>
+        <Link href={addAccount ? '/login?add=1' : '/login'} style={ghostButton()}>
           Log in instead
         </Link>
       </AuthStage>

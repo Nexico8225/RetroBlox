@@ -373,6 +373,7 @@ export function AccountSwitcher({
   const { setUser, setPendingRequests, setUnreadChats, setToast } = useRetro()
   const router = useRouter()
   const [open, setOpen] = useState(false)
+  const [search, setSearch] = useState('')
   const [switching, setSwitching] = useState<string | null>(null)
   const [accounts, setAccounts] = useState<SavedAccount[]>([])
 
@@ -383,6 +384,7 @@ export function AccountSwitcher({
         id: currentUser.id,
         username: currentUser.username,
         avatarUrl: currentUser.avatarUrl ?? null,
+        bio: currentUser.bio ?? null,
         role: currentUser.role,
         token: tok,
       })
@@ -390,7 +392,7 @@ export function AccountSwitcher({
     } else {
       setAccounts(getSavedAccounts())
     }
-  }, [currentUser.id, currentUser.username, currentUser.avatarUrl, currentUser.role])
+  }, [currentUser.id, currentUser.username, currentUser.avatarUrl, currentUser.bio, currentUser.role])
 
   async function switchTo(acc: SavedAccount) {
     if (acc.id === currentUser.id) {
@@ -417,6 +419,7 @@ export function AccountSwitcher({
           id: data.user.id,
           username: data.user.username,
           avatarUrl: data.user.avatarUrl ?? null,
+          bio: data.user.bio ?? null,
           role: data.user.role,
           token: data.token,
         })
@@ -439,6 +442,15 @@ export function AccountSwitcher({
     setAccounts(removeSavedAccount(id))
   }
 
+  const filteredAccounts = accounts.filter((acc) => {
+    const q = search.trim().toLowerCase()
+    if (!q) return true
+    return (
+      acc.username.toLowerCase().includes(q) ||
+      (acc.bio || '').toLowerCase().includes(q)
+    )
+  })
+
   return (
     <div style={{ marginBottom: 6 }}>
       <button
@@ -447,88 +459,234 @@ export function AccountSwitcher({
         style={{ width: '100%', fontSize: 11 }}
         onClick={() => {
           setAccounts(getSavedAccounts())
-          setOpen((v) => !v)
+          setSearch('')
+          setOpen(true)
         }}
       >
-        {open ? 'Hide Accounts' : 'Switch Account'}
+        Switch Account ({accounts.length})
       </button>
       {open && (
         <div
+          onClick={() => setOpen(false)}
           style={{
-            marginTop: 6,
-            border: '1px solid #c5d4e2',
-            borderRadius: 4,
-            background: '#f7fbff',
-            padding: 6,
+            position: 'fixed',
+            inset: 0,
+            zIndex: 9999,
+            background: 'rgba(10, 20, 32, 0.65)',
             display: 'flex',
-            flexDirection: 'column',
-            gap: 4,
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 16,
           }}
         >
-          {accounts.map((acc) => {
-            const isCurrent = acc.id === currentUser.id
-            return (
-              <div
-                key={acc.id}
-                onClick={() => switchTo(acc)}
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: 'min(640px, 94vw)',
+              maxHeight: '84vh',
+              background: '#ffffff',
+              border: '2px solid #1e78c8',
+              borderRadius: 8,
+              boxShadow: '0 18px 48px rgba(0,0,0,0.35)',
+              display: 'flex',
+              flexDirection: 'column',
+              overflow: 'hidden',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '12px 16px',
+                background: 'linear-gradient(180deg, #2d8ae0 0%, #1b65ad 100%)',
+                color: '#fff',
+              }}
+            >
+              <div style={{ fontWeight: 700, fontSize: 15 }}>
+                Switch Account ({accounts.length})
+              </div>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
                 style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  padding: '4px 6px',
-                  borderRadius: 3,
-                  background: isCurrent ? '#e1f2fb' : '#fff',
-                  border: isCurrent ? '1px solid #7fb7db' : '1px solid #d9e3ec',
-                  cursor: switching ? 'wait' : 'pointer',
-                  fontSize: 11,
+                  border: '1px solid rgba(255,255,255,0.4)',
+                  background: 'rgba(0,0,0,0.2)',
+                  color: '#fff',
+                  borderRadius: 4,
+                  padding: '2px 9px',
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: 'pointer',
                 }}
               >
-                <Avatar user={acc} size={22} rounded={3} />
-                <span
-                  style={{
-                    flex: 1,
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
-                    color: '#1c4e7c',
-                    fontWeight: isCurrent ? 700 : 400,
-                  }}
-                >
-                  {switching === acc.id ? 'Switching...' : acc.username}
-                </span>
-                {isCurrent ? (
-                  <span style={{ fontSize: 9, color: '#0b6e4f', fontWeight: 700 }}>Active</span>
-                ) : (
-                  <button
-                    type="button"
-                    aria-label={`Remove ${acc.username}`}
-                    onClick={(e) => remove(e, acc.id)}
-                    style={{
-                      border: 'none',
-                      background: 'transparent',
-                      color: '#8899a8',
-                      cursor: 'pointer',
-                      fontSize: 11,
-                      padding: '0 3px',
-                    }}
-                  >
-                    x
-                  </button>
-                )}
-              </div>
-            )
-          })}
-          <Link
-            href="/login?add=1"
-            onClick={() => {
-              setOpen(false)
-              onSwitched?.()
-            }}
-            className="rb-btn rb-btn-green"
-            style={{ width: '100%', fontSize: 11, textAlign: 'center', display: 'block', marginTop: 2 }}
-          >
-            + Add Account
-          </Link>
+                X
+              </button>
+            </div>
+
+            <div style={{ padding: '12px 16px 8px', borderBottom: '1px solid #d9e3ec', background: '#f4f8fc' }}>
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search accounts by username or description..."
+                autoFocus
+                style={{
+                  width: '100%',
+                  padding: '8px 12px',
+                  fontSize: 13,
+                  borderRadius: 5,
+                  border: '1px solid #b5c6d6',
+                  outline: 'none',
+                  color: '#1c2733',
+                  background: '#fff',
+                }}
+              />
+            </div>
+
+            <div
+              style={{
+                padding: 14,
+                overflowY: 'auto',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 8,
+                flex: 1,
+                background: '#f7fbff',
+              }}
+            >
+              {filteredAccounts.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: 24, color: '#647788', fontSize: 13 }}>
+                  No accounts match &ldquo;{search}&rdquo;
+                </div>
+              ) : (
+                filteredAccounts.map((acc) => {
+                  const isCurrent = acc.id === currentUser.id
+                  return (
+                    <div
+                      key={acc.id}
+                      onClick={() => switchTo(acc)}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 12,
+                        padding: '10px 12px',
+                        borderRadius: 6,
+                        background: isCurrent ? '#e1f2fb' : '#ffffff',
+                        border: isCurrent ? '2px solid #2b83c6' : '1px solid #d1dde8',
+                        cursor: switching ? 'wait' : 'pointer',
+                      }}
+                    >
+                      <Avatar user={acc} size={52} rounded={6} />
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <span
+                            style={{
+                              fontSize: 15,
+                              fontWeight: 700,
+                              color: '#153e63',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            {switching === acc.id ? 'Switching...' : acc.username}
+                          </span>
+                          {isCurrent && (
+                            <span
+                              style={{
+                                fontSize: 10,
+                                fontWeight: 700,
+                                color: '#0b6e4f',
+                                background: '#d2f4e5',
+                                padding: '2px 7px',
+                                borderRadius: 4,
+                              }}
+                            >
+                              Active
+                            </span>
+                          )}
+                          {acc.role === 'admin' && (
+                            <span
+                              style={{
+                                fontSize: 10,
+                                fontWeight: 700,
+                                color: '#8a3b00',
+                                background: '#ffe3c2',
+                                padding: '2px 7px',
+                                borderRadius: 4,
+                              }}
+                            >
+                              Admin
+                            </span>
+                          )}
+                        </div>
+                        <div
+                          style={{
+                            marginTop: 3,
+                            fontSize: 12,
+                            color: acc.bio ? '#4a5d6e' : '#8da0b2',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            display: '-webkit-box',
+                            WebkitLineClamp: 2,
+                            WebkitBoxOrient: 'vertical',
+                          }}
+                        >
+                          {acc.bio || 'No description'}
+                        </div>
+                      </div>
+                      {!isCurrent && (
+                        <button
+                          type="button"
+                          aria-label={`Remove ${acc.username}`}
+                          title="Remove from saved accounts"
+                          onClick={(e) => remove(e, acc.id)}
+                          style={{
+                            border: '1px solid #d4dee7',
+                            background: '#f5f8fb',
+                            color: '#6b7d8e',
+                            borderRadius: 4,
+                            cursor: 'pointer',
+                            fontSize: 12,
+                            fontWeight: 700,
+                            padding: '4px 8px',
+                          }}
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                  )
+                })
+              )}
+            </div>
+
+            <div style={{ padding: '10px 16px', borderTop: '1px solid #d9e3ec', background: '#ffffff', display: 'flex', gap: 8 }}>
+              <Link
+                href="/login?add=1"
+                onClick={() => {
+                  setOpen(false)
+                  onSwitched?.()
+                }}
+                className="rb-btn rb-btn-blue"
+                style={{ flex: 1, fontSize: 13, padding: '8px 12px', textAlign: 'center', display: 'block' }}
+              >
+                + Add Existing Account
+              </Link>
+              <Link
+                href="/signup?add=1"
+                onClick={() => {
+                  setOpen(false)
+                  onSwitched?.()
+                }}
+                className="rb-btn rb-btn-green"
+                style={{ flex: 1, fontSize: 13, padding: '8px 12px', textAlign: 'center', display: 'block' }}
+              >
+                + Create Account
+              </Link>
+            </div>
+          </div>
         </div>
       )}
     </div>
