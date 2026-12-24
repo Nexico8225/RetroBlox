@@ -16,9 +16,9 @@ export async function POST(req: NextRequest) {
     const bio = String(form.get('bio') || '').trim().slice(0, 300)
 
     // spaces are legal in usernames — "John Doe" is a perfectly good blockhead
-    if (!/^[A-Za-z0-9_ ]{3,20}$/.test(username)) {
+    if (!/^[A-Za-z0-9_ ]{1,20}$/.test(username)) {
       return NextResponse.json(
-        { error: 'Username must be 3-20 characters (letters, numbers, spaces, underscore).' },
+        { error: 'Username must be 1-20 characters (letters, numbers, spaces, underscore).' },
         { status: 400 }
       )
     }

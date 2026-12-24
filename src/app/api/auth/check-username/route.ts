@@ -9,12 +9,12 @@ export async function GET(req: NextRequest) {
   const username = (searchParams.get('u') || '').trim()
 
   // spaces are legal — "John Doe" is a perfectly good blockhead name
-  if (!/^[A-Za-z0-9_ ]{3,20}$/.test(username)) {
+  if (!/^[A-Za-z0-9_ ]{1,20}$/.test(username)) {
     return NextResponse.json({
       available: false,
       reason: !username
         ? 'empty'
-        : 'Usernames are 3-20 characters: letters, numbers, spaces, underscore.',
+        : 'Usernames are 1-20 characters: letters, numbers, spaces, underscore.',
     })
   }
 

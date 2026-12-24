@@ -6,7 +6,7 @@ import { PLATFORM_CORS } from '@/lib/games/platform'
 /**
  * PLATFORM SIGNUP — POST /api/platform/signup
  * Lets players create a RetroBlox account from INSIDE games (the Godot
- * player's Sign Up screen) with the same rules as the website: 3-20
+ * player's Sign Up screen) with the same rules as the website: 1-20
  * characters (letters/numbers/spaces/underscore), password 3+ chars.
  * Returns a session token, so the game can immediately load the fresh
  * account's avatar via GET /api/platform/me — no website visit needed.
@@ -19,9 +19,9 @@ export async function POST(req: NextRequest) {
   const password = body?.password || ''
 
   // spaces are legal in usernames — same rule as the website form
-  if (!/^[A-Za-z0-9_ ]{3,20}$/.test(username)) {
+  if (!/^[A-Za-z0-9_ ]{1,20}$/.test(username)) {
     return NextResponse.json(
-      { error: 'Username must be 3-20 characters (letters, numbers, spaces, underscore).' },
+      { error: 'Username must be 1-20 characters (letters, numbers, spaces, underscore).' },
       { status: 400, headers: PLATFORM_CORS }
     )
   }

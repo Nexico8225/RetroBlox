@@ -616,7 +616,7 @@ export function SignUpView({ next }: { next?: string }) {
               autoComplete="username"
               autoFocus
               maxLength={20}
-              placeholder="3-20 letters, numbers, _"
+              placeholder="1-20 letters, numbers, _"
               style={INPUT}
               onFocus={inputFocus}
               onBlur={inputBlur}
